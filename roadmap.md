@@ -14,7 +14,8 @@ Lekki wrapper na `fetch`, który zastępuje stary `src/utils/request.ts`.
 ## Proponowane API
 
 ```ts
-const api = createClient({
+// Lista metod do utworzenia, a ostatni argument to zawsze (opcjonalna) konfiguracja.
+const { get, post, request, abort, clearCache } = createClient("get", "post", {
   baseURL,
   headers,
   parser,
@@ -23,14 +24,16 @@ const api = createClient({
   cacheMaxSize,
 });
 
-api.get<T>(url, opts?)
-api.post<T>(url, opts?)        // oraz put / patch / delete
-api.request<T>(method, url, opts?)
-api.abort(key | RegExp)
-api.clearCache(key | RegExp | undefined)
+// Bez metod: minimalne API (request, abort, clearCache).
+const { request } = createClient({ baseURL });
+
+get<T>(url, opts?)             // skrót dla dowolnej wymienionej metody (get, post, put, patch, delete, ...)
+request<T>(method, url, opts?)
+abort(key | RegExp)
+clearCache(key | RegExp | undefined)
 ```
 
-Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `query`, `json`, `body`, `signal`, `timeout`, `key`, `concurrency`, `cache`, `cacheTTL`, `cacheKey`, `fallback`.
+Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `query`, `json`, `body`, `signal`, `timeout`, `key`, `concurrency`, `cacheRequest`, `cacheTTL`, `cacheKey`, `fallback`.
 
 ## Zakres funkcji
 
@@ -52,7 +55,7 @@ Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `query`, `json`,
    - Typowanie wyprowadza wynik z processora.
 
 4. **Cache** (osobne, płaskie opcje)
-   - `cache: true` włącza cache dla żądania.
+   - `cacheRequest: true` włącza cache dla żądania. Nazwa nie koliduje z natywnym `RequestInit.cache`, który zostaje przekazywany do `fetch`.
    - `cacheTTL: 60000` to czas życia wpisu w ms.
    - `cacheKey: "someKey"` to własny klucz. Bez niego klucz powstaje z metody, znormalizowanego URL-a (z query) i hasha body. Do klucza domyślnego wchodzi też wartość nagłówka `Authorization`, żeby cache nie wyciekał między użytkownikami (do potwierdzenia przy implementacji).
    - Domyślnie cache działa tylko dla `GET`. Dla innych metod wymagany jest jawny `cacheKey`.
@@ -81,7 +84,7 @@ Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `query`, `json`,
 
 1. Typy, `HttpError`, nagłówki, `parser` i `processor`, rdzeń `request`.
 2. Przerywanie, `timeout`, kolejka żądań w locie i `concurrency`.
-3. Cache (`cache`, `cacheTTL`, `cacheKey`, `cacheMaxSize`, `clearCache`).
+3. Cache (`cacheRequest`, `cacheTTL`, `cacheKey`, `cacheMaxSize`, `clearCache`).
 4. Serializatory (`query`, `json`, `FormData`).
 5. Testy, dokumentacja i sprzątanie.
    - Strona testowa w `/tests/` z mockiem `fetch`.
