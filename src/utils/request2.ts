@@ -45,6 +45,7 @@ type FetchInit = Omit<RequestInit, "method" | "headers">;
 
 type RequestOptionsBase = FetchInit & {
   headers?: HeadersOption;
+  // Serialized with JSON.stringify and sent with the JSON content type (unless already set).
   json?: unknown;
   // Request key used by `concurrency` and `abort`. Default: method, URL, body and Authorization header.
   key?: string;
@@ -467,12 +468,18 @@ async function execute(
 
   const httpMethod = method.toUpperCase();
   const headers = resolveHeaders(clientHeaders, requestHeaders);
+  const finalBody = json !== undefined ? JSON.stringify(json) : body;
+
   if (json !== undefined && !headers.has("content-type")) {
     headers.set("content-type", "application/json");
   }
 
+  // Browser has to set the multipart boundary itself.
+  if (finalBody instanceof FormData) {
+    headers.delete("content-type");
+  }
+
   const finalURL = resolveURL(url, baseURL);
-  const finalBody = json !== undefined ? JSON.stringify(json) : body;
   const finalParser = parser ?? clientParser ?? parseResponse;
 
   let finalCacheKey: string | undefined;

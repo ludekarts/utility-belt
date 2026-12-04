@@ -33,7 +33,7 @@ abort(key | RegExp)
 clearCache(key | RegExp | undefined)
 ```
 
-Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `query`, `json`, `body`, `signal`, `timeout`, `key`, `concurrency`, `cacheRequest`, `cacheTTL`, `cacheKey`, `fallback`.
+Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `json`, `body`, `signal`, `timeout`, `key`, `concurrency`, `cacheRequest`, `cacheTTL`, `cacheKey`, `fallback`.
 
 ## Zakres funkcji
 
@@ -57,7 +57,7 @@ Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `query`, `json`,
 4. **Cache** (osobne, płaskie opcje)
    - `cacheRequest: true` włącza cache dla żądania. Nazwa nie koliduje z natywnym `RequestInit.cache`, który zostaje przekazywany do `fetch`.
    - `cacheTTL: 60000` to czas życia wpisu w ms.
-   - `cacheKey: "someKey"` to własny klucz. Bez niego klucz powstaje z metody, znormalizowanego URL-a (z query) i hasha body. Do klucza domyślnego wchodzi też wartość nagłówka `Authorization`, żeby cache nie wyciekał między użytkownikami.
+   - `cacheKey: "someKey"` to własny klucz. Bez niego klucz powstaje z metody, znormalizowanego URL-a (razem z query string) i hasha body. Do klucza domyślnego wchodzi też wartość nagłówka `Authorization`, żeby cache nie wyciekał między użytkownikami.
    - Domyślnie cache działa tylko dla `GET`. Dla innych metod wymagany jest jawny `cacheKey`.
    - `Map` z limitem `cacheMaxSize` na poziomie klienta (LRU, domyślnie 100).
    - Cache przechowuje wynik po `processor`. Parser i processor nie wchodzą do klucza domyślnego (funkcji nie da się porównać), więc dla tego samego URL-a z różnymi processorami trzeba podać `cacheKey`. Wartości z cache to współdzielone referencje, bez klonowania.
@@ -78,16 +78,18 @@ Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `query`, `json`,
    - `latest`: nowe żądanie przerywa poprzednie. Poprzedni wołający dostaje `AbortError`. Do wyszukiwarek, filtrów i paginacji. Wymaga wspólnego `key`. Nie używać dla operacji zmieniających dane.
    - `ignore`: gdy poprzednie trwa, nowe wywołanie jest odrzucane od razu z `IgnoredError`, bez żądania sieciowego. Ochrona przed podwójnym kliknięciem.
 
-7. **Serializatory** w osobnym pliku (`objectToUrlString`, `objectToDataForm`)
+7. **Serializatory** w osobnym pliku `serializers.ts` (`objectToUrlString`, `objectToDataForm`)
+   - Samodzielne helpery, nie opcje `request`. Brak opcji `query` i `form`: wystarczy `get(url + "?" + objectToUrlString({...}))` oraz `post(url, { body: objectToDataForm({...}) })`. Płaskie parametry można zbudować natywnym `URLSearchParams`.
+   - `objectToUrlString` zwraca string bez początkowego `?`.
    - Naprawione: `0`, `false`, `null`, pusta tablica i kodowanie kluczy.
-   - Zasilają opcję `query` i body `FormData`.
+   - `request2` tylko usuwa ręczny `Content-Type`, gdy `body` jest `FormData` (przeglądarka dodaje boundary).
 
 ## Kolejność wdrożenia
 
 1. Typy, `HttpError`, nagłówki, `parser` i `processor`, rdzeń `request`.
 2. Przerywanie, `timeout`, kolejka żądań w locie i `concurrency`.
 3. Cache (`cacheRequest`, `cacheTTL`, `cacheKey`, `cacheMaxSize`, `clearCache`).
-4. Serializatory (`query`, `json`, `FormData`).
+4. Serializatory jako samodzielne helpery (`objectToUrlString`, `objectToDataForm`) oraz `json` i `FormData` w `body`.
 5. Testy, dokumentacja i sprzątanie.
    - Strona testowa w `/tests/` z mockiem `fetch`.
    - Dokumentacja w nagłówku pliku.

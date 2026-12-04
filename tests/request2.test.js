@@ -4,6 +4,7 @@ import {
   IgnoredError,
   TimeoutError,
 } from "../src/utils/request2.ts";
+import { objectToDataForm, objectToUrlString } from "../src/utils/serializers.ts";
 
 // Scenarios are asynchronous, but Latte runs test callbacks synchronously and does not wait
 // for asynchronous modules, so the scenarios are executed here (top-level await)
@@ -514,6 +515,99 @@ scenario("errors are not cached, null results are", async () => {
   await get("https://x.com/nul", { cacheRequest: true });
   await get("https://x.com/nul", { cacheRequest: true });
   expect(fetchCalls.length).to.equal(1);
+});
+
+// ---- Query & body helpers ----------------
+
+scenario("query string is part of the request key", async () => {
+  mockFetch(() => reply({}, { delay: 5 }));
+  const { get } = createClient("get");
+  const url = (query) => `https://x.com/a?${objectToUrlString(query)}`;
+
+  await Promise.all([
+    get(url({ p: 1 })),
+    get(url({ p: 2 })),
+    get(url({ p: 2 })),
+  ]);
+  expect(fetchCalls.length).to.equal(2);
+  expect(fetchCalls[0].url).to.equal("https://x.com/a?p=1");
+});
+
+scenario("FormData body is sent without a manual content-type", async () => {
+  mockFetch(() => reply({}));
+  const { post } = createClient("post", {
+    headers: { "Content-Type": "application/json" },
+  });
+
+  await post("https://x.com/a", { body: objectToDataForm({ a: 1 }) });
+
+  expect(fetchCalls[0].init.body).to.be.instanceOf(FormData);
+  expect(fetchCalls[0].init.body.get("a")).to.equal("1");
+  expect(fetchCalls[0].init.headers.has("content-type")).to.equal(false);
+});
+
+// ---- Serializers ----------------
+
+scenario("objectToUrlString serializes primitives and keeps falsy values", async () => {
+  expect(
+    objectToUrlString({ a: 1, b: 0, c: false, d: "", e: "x y", "k y": "v" }),
+  ).to.equal("a=1&b=0&c=false&d=&e=x%20y&k%20y=v");
+});
+
+scenario("objectToUrlString serializes arrays and nested objects", async () => {
+  expect(
+    objectToUrlString({ tags: ["x", "y"], filter: { active: true, "k y": 1 } }),
+  ).to.equal("tags=x&tags=y&filter[active]=true&filter[k%20y]=1");
+  expect(objectToUrlString({ items: [{ id: 1 }, { id: 2 }] })).to.equal(
+    "items[0][id]=1&items[1][id]=2",
+  );
+  expect(objectToUrlString({ items: [[1, 2], [3]] })).to.equal(
+    "items[0]=1&items[0]=2&items[1]=3",
+  );
+});
+
+scenario("objectToUrlString handles null, undefined, empty arrays and Date", async () => {
+  expect(
+    objectToUrlString({ a: null, b: undefined, c: [], d: 1 }),
+  ).to.equal("a=&d=1");
+  expect(objectToUrlString({ d: new Date(0) })).to.equal(
+    "d=1970-01-01T00%3A00%3A00.000Z",
+  );
+  expect(objectToUrlString({})).to.equal("");
+});
+
+scenario("objectToUrlString rejects invalid input", async () => {
+  expect(() => objectToUrlString(null)).to.throw(TypeError);
+  expect(() => objectToUrlString([])).to.throw(TypeError);
+  expect(() => objectToUrlString("a")).to.throw(TypeError);
+  expect(() => objectToUrlString({ f: () => 1 })).to.throw(TypeError);
+  expect(() => objectToUrlString({ s: Symbol("s") })).to.throw(TypeError);
+  expect(() => objectToUrlString({ m: new Map() })).to.throw(TypeError);
+});
+
+scenario("objectToDataForm converts values to form fields", async () => {
+  const file = new File(["x"], "f.txt");
+  const form = objectToDataForm({
+    name: "J",
+    n: 0,
+    tags: ["a", "b"],
+    file,
+    when: new Date(0),
+    meta: { id: 1 },
+    nil: null,
+    skip: undefined,
+  });
+
+  expect(form.get("name")).to.equal("J");
+  expect(form.get("n")).to.equal("0");
+  expect(form.getAll("tags")).to.deep.equal(["a", "b"]);
+  expect(form.get("file").name).to.equal("f.txt");
+  expect(form.get("when")).to.equal("1970-01-01T00:00:00.000Z");
+  expect(form.get("meta")).to.equal('{"id":1}');
+  expect(form.get("nil")).to.equal("");
+  expect(form.has("skip")).to.equal(false);
+  expect(() => objectToDataForm(null)).to.throw(TypeError);
+  expect(() => objectToDataForm({ f: () => 1 })).to.throw(TypeError);
 });
 
 // ---- Run ----------------
