@@ -8,3 +8,4 @@ import "./general.test.js";
 import "./compress.test.js";
 import "./strings.test.js";
 import "./transform.test.js";
+import "./request2.test.js";
