@@ -65,8 +65,8 @@ Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `json`, `body`, 
    - `clearCache` unieważnia też żądania w locie, więc stare żądanie nie odtworzy cache.
 
 5. **Przerywanie**
-   - Każde żądanie ma własny `AbortController`, połączony z `signal` użytkownika (`AbortSignal.any` z ręcznym polyfillem).
-   - `api.abort(key | RegExp)`.
+   - Każde żądanie ma własny `AbortController`. `signal` użytkownika odrzuca tylko jego wołającego, a żądanie sieciowe jest przerywane, gdy odejdzie ostatni subskrybent.
+   - `abort(key | RegExp)`.
    - `timeout` przerywa z `TimeoutError`.
    - Wpis w kolejce jest usuwany tylko wtedy, gdy nadal należy do tego samego żądania. To naprawia wycieki i race z `request.ts`.
    - Klucz żądania (opcja `key`) domyślnie składa się z metody, znormalizowanego URL-a, body i nagłówka `Authorization`. Body inne niż string i `URLSearchParams` (np. `FormData`) wymaga jawnego `key`. Krok 3 (cache) używa tej samej funkcji klucza.
@@ -97,7 +97,7 @@ Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `json`, `body`, 
    - Usunięcie `src/utils/request.ts` i `playground/new-api.ts`.
    - Aktualizacja `README.md` i `docs/`, jeśli opisują stary `request`.
 
-Kolejność jest propozycją. Czeka na potwierdzenie.
+Status: wszystkie kroki wykonane. Plik zostaje pod nazwą `request2.ts`.
 
 ## Znane błędy `request.ts`, których nowa wersja unika
 

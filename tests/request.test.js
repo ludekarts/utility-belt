@@ -1,10 +1,13 @@
-import {
+import "../dist/utility-belt.umd.js";
+
+const {
   createClient,
   HttpError,
   IgnoredError,
   TimeoutError,
-} from "../src/utils/request2.ts";
-import { objectToDataForm, objectToUrlString } from "../src/utils/serializers.ts";
+  objectToDataForm,
+  objectToUrlString,
+} = UtilityBelt;
 
 // Scenarios are asynchronous, but Latte runs test callbacks synchronously and does not wait
 // for asynchronous modules, so the scenarios are executed here (top-level await)
