@@ -51,6 +51,12 @@ type RequestOptionsBase = FetchInit & {
   concurrency?: Concurrency;
   // Timeout in ms (0 or `undefined` - no timeout). Overrides the client timeout.
   timeout?: number;
+  // Cache the processed response. Only GET is cached by default, other methods require `cacheKey`.
+  cacheRequest?: boolean;
+  // Cache entry lifetime in ms. Default: until cleared or evicted.
+  cacheTTL?: number;
+  // Default: method, URL, body and Authorization header (parser and processor are NOT part of it).
+  cacheKey?: string;
 };
 
 export type PlainRequestOptions<T = unknown> = RequestOptionsBase & {
@@ -72,6 +78,8 @@ export type ClientConfig<TGlobal = unknown> = Omit<
   baseURL?: string;
   headers?: HeadersSource;
   timeout?: number;
+  // Max number of cached responses (LRU eviction). Default: 100.
+  cacheMaxSize?: number;
   parser?: ResponseParser;
   processor?: ResponseProcessor<any, TGlobal>;
 };
@@ -89,6 +97,8 @@ export type Client<TMethods extends string = never, TDefault = unknown> = {
 } & {
   // Aborts pending requests by key (string - exact match, RegExp - pattern).
   abort(key: string | RegExp): void;
+  // Clears cached responses by cache key (string - exact match, RegExp - pattern) or all of them.
+  clearCache(key?: string | RegExp): void;
   request<T = TDefault>(
     method: HttpMethod,
     url: string,
@@ -182,32 +192,53 @@ export function createClient(...args: unknown[]) {
   const config = (hasConfig ? last : {}) as ClientConfig<unknown>;
   const methods = (hasConfig ? args.slice(0, -1) : args) as unknown[];
 
-  const pending: PendingRequests = new Map();
+  const state: ClientState = {
+    pending: new Map(),
+    cache: {
+      entries: new Map(),
+      writers: new Set(),
+      maxSize: config.cacheMaxSize ?? 100,
+    },
+  };
+  const { pending, cache } = state;
 
   const request = (
     method: HttpMethod,
     url: string,
     options: RequestOptionsInternal = {},
-  ) => execute(pending, config, method, url, options);
+  ) => execute(state, config, method, url, options);
 
   const abort = (key: string | RegExp) => {
     for (const [pendingKey, entry] of Array.from(pending)) {
-      const matches =
-        typeof key === "string" ? pendingKey === key : testRegExp(key, pendingKey);
-      if (matches) {
+      if (matchesKey(key, pendingKey)) {
         abortEntry(entry);
       }
     }
   };
 
-  const client: Record<string, unknown> = { request, abort };
+  const clearCache = (key?: string | RegExp) => {
+    for (const cacheKey of Array.from(cache.entries.keys())) {
+      if (key === undefined || matchesKey(key, cacheKey)) {
+        cache.entries.delete(cacheKey);
+      }
+    }
+    // Responses still in flight must not repopulate the cleared cache.
+    for (const writer of cache.writers) {
+      if (key === undefined || matchesKey(key, writer.key)) {
+        writer.valid = false;
+      }
+    }
+  };
+
+  const client: Record<string, unknown> = { request, abort, clearCache };
 
   for (const method of methods) {
     if (
       typeof method !== "string" ||
       !method ||
       method === "request" ||
-      method === "abort"
+      method === "abort" ||
+      method === "clearCache"
     ) {
       throw new TypeError(
         `UtilityBeltError: Invalid method name "${String(method)}". Pass HTTP method names first and the config object last.`,
@@ -239,6 +270,49 @@ type PendingEntry = {
 };
 
 type PendingRequests = Map<string, PendingEntry>;
+
+// ---- Cache ----------------
+
+type CacheEntry = { value: unknown; expiresAt: number };
+// Marks a request in flight that will write to the cache under `key`.
+type CacheWriter = { key: string; valid: boolean };
+type CacheStore = {
+  // Map keeps insertion order, the first entry is the least recently used.
+  entries: Map<string, CacheEntry>;
+  writers: Set<CacheWriter>;
+  maxSize: number;
+};
+
+type ClientState = { pending: PendingRequests; cache: CacheStore };
+
+function readCache(cache: CacheStore, key: string): CacheEntry | undefined {
+  const entry = cache.entries.get(key);
+  if (!entry) {
+    return undefined;
+  }
+  cache.entries.delete(key);
+  if (entry.expiresAt <= Date.now()) {
+    return undefined;
+  }
+  cache.entries.set(key, entry);
+  return entry;
+}
+
+function writeCache(
+  cache: CacheStore,
+  key: string,
+  value: unknown,
+  ttl: number | undefined,
+) {
+  cache.entries.delete(key);
+  cache.entries.set(key, {
+    value,
+    expiresAt: ttl === undefined ? Infinity : Date.now() + ttl,
+  });
+  while (cache.entries.size > cache.maxSize) {
+    cache.entries.delete(cache.entries.keys().next().value as string);
+  }
+}
 
 // Starts a network request. When `key` is given the entry is tracked until it settles.
 function startEntry(
@@ -342,7 +416,7 @@ function join(entry: PendingEntry, signal?: AbortSignal | null) {
 }
 
 async function execute(
-  pending: PendingRequests,
+  { pending, cache }: ClientState,
   config: ClientConfig<unknown>,
   method: HttpMethod,
   url: string,
@@ -360,6 +434,7 @@ async function execute(
     parser: clientParser,
     processor: clientProcessor,
     timeout: clientTimeout,
+    cacheMaxSize: _cacheMaxSize,
     ...clientInit
   } = config;
 
@@ -373,6 +448,9 @@ async function execute(
     key,
     concurrency,
     timeout = clientTimeout,
+    cacheRequest,
+    cacheTTL,
+    cacheKey,
     signal: callerSignal,
     ...requestInit
   } = options;
@@ -397,35 +475,70 @@ async function execute(
   const finalBody = json !== undefined ? JSON.stringify(json) : body;
   const finalParser = parser ?? clientParser ?? parseResponse;
 
+  let finalCacheKey: string | undefined;
+  if (cacheRequest) {
+    if (httpMethod !== "GET" && cacheKey === undefined) {
+      throw new TypeError(
+        `UtilityBeltError: Provide the \`cacheKey\` option to cache ${httpMethod} requests.`,
+      );
+    }
+    finalCacheKey =
+      cacheKey ?? createRequestKey(httpMethod, finalURL, finalBody, headers);
+
+    const cached = readCache(cache, finalCacheKey);
+    if (cached) {
+      return cached.value;
+    }
+  }
+
   const mode: Concurrency =
     concurrency ??
     (httpMethod === "GET" || httpMethod === "HEAD" ? "share" : "parallel");
 
   const run = async (signal: AbortSignal) => {
-    const response = await fetch(finalURL, {
-      ...clientInit,
-      ...requestInit,
-      method: httpMethod,
-      headers,
-      body: finalBody,
-      signal,
-    });
+    const writer: CacheWriter | undefined =
+      finalCacheKey === undefined
+        ? undefined
+        : { key: finalCacheKey, valid: true };
 
-    if (!response.ok) {
-      throw await createHttpError(response, finalParser);
+    if (writer) {
+      cache.writers.add(writer);
     }
 
-    let result = await finalParser(response);
+    try {
+      const response = await fetch(finalURL, {
+        ...clientInit,
+        ...requestInit,
+        method: httpMethod,
+        headers,
+        body: finalBody,
+        signal,
+      });
 
-    if (clientProcessor) {
-      result = await clientProcessor(result);
+      if (!response.ok) {
+        throw await createHttpError(response, finalParser);
+      }
+
+      let result = await finalParser(response);
+
+      if (clientProcessor) {
+        result = await clientProcessor(result);
+      }
+
+      if (processor) {
+        result = await processor(result);
+      }
+
+      if (writer?.valid) {
+        writeCache(cache, writer.key, result, cacheTTL);
+      }
+
+      return result;
+    } finally {
+      if (writer) {
+        cache.writers.delete(writer);
+      }
     }
-
-    if (processor) {
-      result = await processor(result);
-    }
-
-    return result;
   };
 
   // Everything up to `join` runs synchronously, so back-to-back calls see each other.
@@ -483,7 +596,7 @@ function createRequestKey(
     bodyKey = body.toString();
   } else if (body !== undefined && body !== null) {
     throw new TypeError(
-      "UtilityBeltError: Provide the `key` option for requests with a body that cannot be serialized (FormData, Blob, streams...).",
+      "UtilityBeltError: Provide an explicit `key` (or `cacheKey`) for requests with a body that cannot be serialized (FormData, Blob, streams...).",
     );
   }
 
@@ -506,9 +619,12 @@ function createRequestKey(
 }
 
 // Global / sticky RegExp flags would make `test` stateful.
-function testRegExp(pattern: RegExp, value: string) {
+function matchesKey(pattern: string | RegExp, key: string) {
+  if (typeof pattern === "string") {
+    return pattern === key;
+  }
   pattern.lastIndex = 0;
-  return pattern.test(value);
+  return pattern.test(key);
 }
 const ABSOLUTE_URL = /^([a-z][a-z\d+.-]*:|\/\/)/i;
 

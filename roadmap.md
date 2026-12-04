@@ -57,10 +57,10 @@ Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `query`, `json`,
 4. **Cache** (osobne, płaskie opcje)
    - `cacheRequest: true` włącza cache dla żądania. Nazwa nie koliduje z natywnym `RequestInit.cache`, który zostaje przekazywany do `fetch`.
    - `cacheTTL: 60000` to czas życia wpisu w ms.
-   - `cacheKey: "someKey"` to własny klucz. Bez niego klucz powstaje z metody, znormalizowanego URL-a (z query) i hasha body. Do klucza domyślnego wchodzi też wartość nagłówka `Authorization`, żeby cache nie wyciekał między użytkownikami (do potwierdzenia przy implementacji).
+   - `cacheKey: "someKey"` to własny klucz. Bez niego klucz powstaje z metody, znormalizowanego URL-a (z query) i hasha body. Do klucza domyślnego wchodzi też wartość nagłówka `Authorization`, żeby cache nie wyciekał między użytkownikami.
    - Domyślnie cache działa tylko dla `GET`. Dla innych metod wymagany jest jawny `cacheKey`.
-   - `Map` z limitem `cacheMaxSize` na poziomie klienta (LRU).
-   - Cache przechowuje wynik po `processor`, więc klucz domyślny musi to uwzględniać albo użytkownik podaje `cacheKey`.
+   - `Map` z limitem `cacheMaxSize` na poziomie klienta (LRU, domyślnie 100).
+   - Cache przechowuje wynik po `processor`. Parser i processor nie wchodzą do klucza domyślnego (funkcji nie da się porównać), więc dla tego samego URL-a z różnymi processorami trzeba podać `cacheKey`. Wartości z cache to współdzielone referencje, bez klonowania.
    - Błędy nie są cache'owane.
    - `clearCache` unieważnia też żądania w locie, więc stare żądanie nie odtworzy cache.
 
