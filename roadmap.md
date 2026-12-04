@@ -1,0 +1,105 @@
+# Roadmap: `request2.ts`
+
+Lekki wrapper na `fetch`, który zastępuje stary `src/utils/request.ts`.
+
+## Decyzje
+
+- Nowy plik `src/utils/request2.ts`. Stary `request.ts` zostaje usunięty (razem z eksportem w `src/index.ts`).
+- `playground/new-api.ts` to brudnopis i też zostaje usunięty.
+- Eksportujemy tylko `createClient(config)`. Brak domyślnej instancji `http`. Każdy klient ma własną kolejkę żądań i cache.
+- Brak debounce. Użytkownik implementuje go sam.
+- Zero zależności, tylko `fetch` i `AbortController`.
+- Każdy błąd to odrzucona obietnica. Żadnych synchronicznych `throw` z funkcji zwracającej `Promise`.
+
+## Proponowane API
+
+```ts
+const api = createClient({
+  baseURL,
+  headers,
+  parser,
+  processor,
+  timeout,
+  cacheMaxSize,
+});
+
+api.get<T>(url, opts?)
+api.post<T>(url, opts?)        // oraz put / patch / delete
+api.request<T>(method, url, opts?)
+api.abort(key | RegExp)
+api.clearCache(key | RegExp | undefined)
+```
+
+Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `query`, `json`, `body`, `signal`, `timeout`, `key`, `concurrency`, `cache`, `cacheTTL`, `cacheKey`, `fallback`.
+
+## Zakres funkcji
+
+1. **Typy i błędy**
+   - `HttpError extends Error` z polami `status`, `statusText`, `response`, `data` (sparsowane body błędu).
+   - `TimeoutError` i `IgnoredError`. `AbortError` zostaje natywny.
+   - `fallback(error)` obsługuje błędy HTTP i sieciowe. Może zwrócić wartość zastępczą albo rzucić dalej.
+
+2. **Nagłówki**
+   - Normalizacja przez `Headers` (obiekt, tablica albo `Headers`).
+   - Scalanie w kolejności client → request. `undefined` albo `null` usuwa nagłówek.
+   - Zostaje wersja funkcyjna `(prev: Headers) => HeadersInit`.
+   - Opcja `json` ustawia `Content-Type` i serializuje body. `FormData` nie dostaje ręcznego `Content-Type`.
+
+3. **`parser` i `processor`**
+   - Domyślny parser: `json` i `+json`, `text/*`, blob, a `204` i pusty body dają `null`. Nieznany typ trafia do blob. Bez `console.warn`.
+   - Parser służy też do body błędu (`HttpError.data`). Jeśli parsowanie się nie uda, `data` jest `undefined`.
+   - Processory z klienta i z żądania łączą się w łańcuch: client → request.
+   - Typowanie wyprowadza wynik z processora.
+
+4. **Cache** (osobne, płaskie opcje)
+   - `cache: true` włącza cache dla żądania.
+   - `cacheTTL: 60000` to czas życia wpisu w ms.
+   - `cacheKey: "someKey"` to własny klucz. Bez niego klucz powstaje z metody, znormalizowanego URL-a (z query) i hasha body. Do klucza domyślnego wchodzi też wartość nagłówka `Authorization`, żeby cache nie wyciekał między użytkownikami (do potwierdzenia przy implementacji).
+   - Domyślnie cache działa tylko dla `GET`. Dla innych metod wymagany jest jawny `cacheKey`.
+   - `Map` z limitem `cacheMaxSize` na poziomie klienta (LRU).
+   - Cache przechowuje wynik po `processor`, więc klucz domyślny musi to uwzględniać albo użytkownik podaje `cacheKey`.
+   - Błędy nie są cache'owane.
+   - `clearCache` unieważnia też żądania w locie, więc stare żądanie nie odtworzy cache.
+
+5. **Przerywanie**
+   - Każde żądanie ma własny `AbortController`, połączony z `signal` użytkownika (`AbortSignal.any` z ręcznym polyfillem).
+   - `api.abort(key | RegExp)`.
+   - `timeout` przerywa z `TimeoutError`.
+   - Wpis w kolejce jest usuwany tylko wtedy, gdy nadal należy do tego samego żądania. To naprawia wycieki i race z `request.ts`.
+
+6. **`concurrency`** (zachowanie przy żądaniu o tym samym kluczu, gdy poprzednie trwa)
+   - `share` (domyślny dla `GET` i `HEAD`): wszyscy dostają ten sam `Promise`. Przerwanie jednego wołającego nie zabija pozostałych (licznik subskrybentów).
+   - `parallel` (domyślny dla pozostałych metod): osobne żądania, klucz nie jest śledzony, więc `abort(key)` ich nie dosięgnie. Można je przerwać własnym `signal`.
+   - `latest`: nowe żądanie przerywa poprzednie. Poprzedni wołający dostaje `AbortError`. Do wyszukiwarek, filtrów i paginacji. Wymaga wspólnego `key`. Nie używać dla operacji zmieniających dane.
+   - `ignore`: gdy poprzednie trwa, nowe wywołanie jest odrzucane od razu z `IgnoredError`, bez żądania sieciowego. Ochrona przed podwójnym kliknięciem.
+
+7. **Serializatory** w osobnym pliku (`objectToUrlString`, `objectToDataForm`)
+   - Naprawione: `0`, `false`, `null`, pusta tablica i kodowanie kluczy.
+   - Zasilają opcję `query` i body `FormData`.
+
+## Kolejność wdrożenia
+
+1. Typy, `HttpError`, nagłówki, `parser` i `processor`, rdzeń `request`.
+2. Przerywanie, `timeout`, kolejka żądań w locie i `concurrency`.
+3. Cache (`cache`, `cacheTTL`, `cacheKey`, `cacheMaxSize`, `clearCache`).
+4. Serializatory (`query`, `json`, `FormData`).
+5. Testy, dokumentacja i sprzątanie.
+   - Strona testowa w `/tests/` z mockiem `fetch`.
+   - Dokumentacja w nagłówku pliku.
+   - Podmiana eksportu w `src/index.ts` na `request2`.
+   - Usunięcie `src/utils/request.ts` i `playground/new-api.ts`.
+   - Aktualizacja `README.md` i `docs/`, jeśli opisują stary `request`.
+
+Kolejność jest propozycją. Czeka na potwierdzenie.
+
+## Znane błędy `request.ts`, których nowa wersja unika
+
+- `deduplicate` działało tylko razem z `cacheRequest`.
+- Wpis w kolejce nie był czyszczony po błędzie sieciowym, co przy cache blokowało identyczne żądania na stałe.
+- Race przy usuwaniu wpisu z kolejki, bo brakowało sprawdzenia tożsamości.
+- `.then(Promise.reject)` bez bindowania rzucało `TypeError`.
+- `abortRequest` i `request` liczyły hash inaczej.
+- Klucz cache nie uwzględniał body, nagłówków ani processora.
+- Własny `signal` użytkownika był nadpisywany.
+- Parser rozpoznawał tylko dokładnie `application/json`.
+- Błąd HTTP rzucał surowe body bez statusu.
