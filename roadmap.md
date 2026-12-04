@@ -69,6 +69,8 @@ Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `query`, `json`,
    - `api.abort(key | RegExp)`.
    - `timeout` przerywa z `TimeoutError`.
    - Wpis w kolejce jest usuwany tylko wtedy, gdy nadal należy do tego samego żądania. To naprawia wycieki i race z `request.ts`.
+   - Klucz żądania (opcja `key`) domyślnie składa się z metody, znormalizowanego URL-a, body i nagłówka `Authorization`. Body inne niż string i `URLSearchParams` (np. `FormData`) wymaga jawnego `key`. Krok 3 (cache) używa tej samej funkcji klucza.
+   - Żądanie `share` współdzieli parser i processor pierwszego wołającego. `fallback` jest stosowany osobno dla każdego wołającego i nie obejmuje `AbortError` ani `IgnoredError`.
 
 6. **`concurrency`** (zachowanie przy żądaniu o tym samym kluczu, gdy poprzednie trwa)
    - `share` (domyślny dla `GET` i `HEAD`): wszyscy dostają ten sam `Promise`. Przerwanie jednego wołającego nie zabija pozostałych (licznik subskrybentów).
