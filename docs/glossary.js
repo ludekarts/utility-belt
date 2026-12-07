@@ -195,7 +195,7 @@ export default [
   },
   {
     file: "delay.ts",
-    environment: "Browser / Node",
+    environment: "Universal",
     utilities: [
       {
         name: "debounce",
@@ -501,7 +501,7 @@ export default [
   },
   {
     file: "request.ts",
-    environment: "Browser / Node",
+    environment: "Universal",
     utilities: [
       {
         name: "createClient",
@@ -527,7 +527,7 @@ export default [
   },
   {
     file: "serializers.ts",
-    environment: "Browser / Node",
+    environment: "Universal",
     utilities: [
       {
         name: "objectToUrlString",

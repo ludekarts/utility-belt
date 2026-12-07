@@ -38,6 +38,7 @@ h6 {
 :root {
   --node-color: #84ba64;
   --browser-color: #ffc107;
+  --universal-color: #25abec;
   --akcent-color: lightgray;
 }
 
@@ -142,6 +143,10 @@ footer {
 
 .node {
   --akcent-color: var(--node-color);
+}
+
+.universal {
+  --akcent-color: var(--universal-color);
 }
 
 .badge {

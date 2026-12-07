@@ -69,6 +69,7 @@
  *
  * // Search box: only the last request counts.
  * get(`/search?q=${q}`, { key: "search", concurrency: "latest" });
+ *
  * // Double click protection:
  * post("/orders", { json: order, concurrency: "ignore" });
  *
@@ -83,7 +84,13 @@
  * //    Body other than string / URLSearchParams (e.g. FormData) requires an explicit `key` / `cacheKey`.
  * //  - Parser and processor are NOT part of the key. Shared and cached requests reuse the result of the first call,
  * //    so give requests with different parsers / processors different keys.
- * //  - Cached values are shared references, they are not cloned.
+ * //  - Cached values are shared references, they are not cloned - watch for unintended mutations.
+ * //  - Aborted and "ignore" requests do not trigger `fallback`.
+ * //  - The default key is safe and enough in most cases. Provide your own `key` / `cacheKey` when you need one entry
+ * //    for different URLs, different parsers / processors, a FormData body or a big body (the default key holds
+ * //    the whole body string in memory). A custom `cacheKey` disables the automatic Authorization separation,
+ * //    so include a user identifier in it (e.g. `profile:${userId}`) when the app serves more than one user.
+ * //
  */
 
 type MaybePromise<T> = T | Promise<T>;
@@ -246,7 +253,7 @@ export class IgnoredError extends Error {
 // ---- Client ----------------
 
 /**
- * Creates an isolated HTTP client. Requires `fetch` support.
+ * Core HTTP client factory.
  * Arguments: optional list of HTTP methods to create shorthands for, then optional config.
  * Pipeline: fetch → parser → client processor → request processor.
  * `fallback` handles any failure except aborting.
@@ -322,17 +329,19 @@ export function createClient(...args: unknown[]) {
   const client: Record<string, unknown> = { request, abort, clearCache };
 
   for (const method of methods) {
-    if (
+    const IS_INALID_METHOD =
       typeof method !== "string" ||
       !method ||
       method === "request" ||
       method === "abort" ||
-      method === "clearCache"
-    ) {
+      method === "clearCache";
+
+    if (IS_INALID_METHOD) {
       throw new TypeError(
         `UtilityBeltError: Invalid method name "${String(method)}". Pass HTTP method names first and the config object last.`,
       );
     }
+
     client[method] = (url: string, options?: RequestOptionsInternal) =>
       request(method, url, options);
   }
@@ -721,6 +730,7 @@ function matchesKey(pattern: string | RegExp, key: string) {
   pattern.lastIndex = 0;
   return pattern.test(key);
 }
+
 const ABSOLUTE_URL = /^([a-z][a-z\d+.-]*:|\/\/)/i;
 
 function resolveURL(url: string, baseURL?: string) {

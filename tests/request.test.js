@@ -109,39 +109,45 @@ scenario("json option serializes body and sets content-type", async () => {
   expect(both.error).to.be.instanceOf(TypeError);
 });
 
-scenario("default parser handles +json, text, empty and 204 bodies", async () => {
-  const { get } = createClient("get");
+scenario(
+  "default parser handles +json, text, empty and 204 bodies",
+  async () => {
+    const { get } = createClient("get");
 
-  mockFetch(() =>
-    reply('{"type":"x"}', {
-      headers: { "content-type": "application/problem+json" },
-    }),
-  );
-  expect(await get("https://x.com/a")).to.deep.equal({ type: "x" });
+    mockFetch(() =>
+      reply('{"type":"x"}', {
+        headers: { "content-type": "application/problem+json" },
+      }),
+    );
+    expect(await get("https://x.com/a")).to.deep.equal({ type: "x" });
 
-  mockFetch(() => reply("hi"));
-  expect(await get("https://x.com/a")).to.equal("hi");
+    mockFetch(() => reply("hi"));
+    expect(await get("https://x.com/a")).to.equal("hi");
 
-  mockFetch(() =>
-    reply("", { headers: { "content-type": "application/json" } }),
-  );
-  expect(await get("https://x.com/a")).to.equal(null);
+    mockFetch(() =>
+      reply("", { headers: { "content-type": "application/json" } }),
+    );
+    expect(await get("https://x.com/a")).to.equal(null);
 
-  mockFetch(() => reply(null, { status: 204 }));
-  expect(await get("https://x.com/a")).to.equal(null);
-});
+    mockFetch(() => reply(null, { status: 204 }));
+    expect(await get("https://x.com/a")).to.equal(null);
+  },
+);
 
-scenario("HttpError carries status, parsed data and unread response", async () => {
-  mockFetch(() => reply({ message: "nope" }, { status: 404 }));
-  const { get } = createClient("get");
+scenario(
+  "HttpError carries status, parsed data and unread response",
+  async () => {
+    mockFetch(() => reply({ message: "nope" }, { status: 404 }));
+    const { get } = createClient("get");
 
-  const { error } = await settle(get("https://x.com/a"));
+    const { error } = await settle(get("https://x.com/a"));
 
-  expect(error).to.be.instanceOf(HttpError);
-  expect(error.status).to.equal(404);
-  expect(error.data).to.deep.equal({ message: "nope" });
-  expect(error.response.bodyUsed).to.equal(false);
-});
+    expect(error).to.be.instanceOf(HttpError);
+    expect(error.status).to.equal(404);
+    expect(error.data).to.deep.equal({ message: "nope" });
+    expect(error.response.bodyUsed).to.equal(false);
+  },
+);
 
 scenario("data is undefined when the error body cannot be parsed", async () => {
   mockFetch(() => reply({ x: 1 }, { status: 400 }));
@@ -164,30 +170,35 @@ scenario("processors run client first, then request", async () => {
   const { get } = createClient("get", { processor: (data) => data.n + 1 });
 
   expect(await get("https://x.com/a")).to.equal(3);
-  expect(
-    await get("https://x.com/a", { processor: (n) => `v${n}` }),
-  ).to.equal("v3");
-});
-
-scenario("fallback handles HTTP and network errors but not aborts", async () => {
-  const { get } = createClient("get");
-
-  mockFetch(() => reply({}, { status: 500 }));
-  expect(await get("https://x.com/a", { fallback: () => "fb" })).to.equal("fb");
-
-  mockFetch(() => Promise.reject(new TypeError("network")));
-  expect(
-    await get("https://x.com/a", { fallback: (error) => error.message }),
-  ).to.equal("network");
-
-  const { error } = await settle(
-    get("https://x.com/a", {
-      signal: AbortSignal.abort(),
-      fallback: () => "fb",
-    }),
+  expect(await get("https://x.com/a", { processor: (n) => `v${n}` })).to.equal(
+    "v3",
   );
-  expect(error.name).to.equal("AbortError");
 });
+
+scenario(
+  "fallback handles HTTP and network errors but not aborts",
+  async () => {
+    const { get } = createClient("get");
+
+    mockFetch(() => reply({}, { status: 500 }));
+    expect(await get("https://x.com/a", { fallback: () => "fb" })).to.equal(
+      "fb",
+    );
+
+    mockFetch(() => Promise.reject(new TypeError("network")));
+    expect(
+      await get("https://x.com/a", { fallback: (error) => error.message }),
+    ).to.equal("network");
+
+    const { error } = await settle(
+      get("https://x.com/a", {
+        signal: AbortSignal.abort(),
+        fallback: () => "fb",
+      }),
+    );
+    expect(error.name).to.equal("AbortError");
+  },
+);
 
 scenario("creates only requested shorthands and validates names", async () => {
   const client = createClient("get", "post");
@@ -274,43 +285,49 @@ scenario("latest aborts the previous request with the same key", async () => {
   expect((await second).value).to.deep.equal({ url: "https://x.com/q2" });
 });
 
-scenario("ignore rejects repeated calls without a network request", async () => {
-  mockFetch(() => reply({}, { delay: 10 }));
-  const { post } = createClient("post");
-  const options = { json: 1, concurrency: "ignore", fallback: () => "fb" };
+scenario(
+  "ignore rejects repeated calls without a network request",
+  async () => {
+    mockFetch(() => reply({}, { delay: 10 }));
+    const { post } = createClient("post");
+    const options = { json: 1, concurrency: "ignore", fallback: () => "fb" };
 
-  const first = settle(post("https://x.com/o", options));
-  const second = settle(post("https://x.com/o", options));
+    const first = settle(post("https://x.com/o", options));
+    const second = settle(post("https://x.com/o", options));
 
-  expect((await second).error).to.be.instanceOf(IgnoredError);
-  expect((await first).value).to.deep.equal({});
-  expect(fetchCalls.length).to.equal(1);
-});
+    expect((await second).error).to.be.instanceOf(IgnoredError);
+    expect((await first).value).to.deep.equal({});
+    expect(fetchCalls.length).to.equal(1);
+  },
+);
 
-scenario("request key includes body and requires `key` for FormData", async () => {
-  mockFetch(() => reply({}, { delay: 5 }));
-  const { post } = createClient("post");
+scenario(
+  "request key includes body and requires `key` for FormData",
+  async () => {
+    mockFetch(() => reply({}, { delay: 5 }));
+    const { post } = createClient("post");
 
-  await Promise.all([
-    post("https://x.com/b", { json: 1, concurrency: "ignore" }),
-    post("https://x.com/b", { json: 2, concurrency: "ignore" }),
-  ]);
-  expect(fetchCalls.length).to.equal(2);
+    await Promise.all([
+      post("https://x.com/b", { json: 1, concurrency: "ignore" }),
+      post("https://x.com/b", { json: 2, concurrency: "ignore" }),
+    ]);
+    expect(fetchCalls.length).to.equal(2);
 
-  const noKey = await settle(
-    post("https://x.com/f", { body: new FormData(), concurrency: "ignore" }),
-  );
-  expect(noKey.error).to.be.instanceOf(TypeError);
+    const noKey = await settle(
+      post("https://x.com/f", { body: new FormData(), concurrency: "ignore" }),
+    );
+    expect(noKey.error).to.be.instanceOf(TypeError);
 
-  const withKey = await settle(
-    post("https://x.com/f", {
-      body: new FormData(),
-      concurrency: "ignore",
-      key: "form",
-    }),
-  );
-  expect(withKey.error).to.equal(undefined);
-});
+    const withKey = await settle(
+      post("https://x.com/f", {
+        body: new FormData(),
+        concurrency: "ignore",
+        key: "form",
+      }),
+    );
+    expect(withKey.error).to.equal(undefined);
+  },
+);
 
 scenario("abort(key) and abort(RegExp) reject pending requests", async () => {
   mockFetch(() => reply({}, { delay: 20 }));
@@ -348,30 +365,34 @@ scenario("pre-aborted signal does not hit the network", async () => {
   expect(fetchCalls.length).to.equal(0);
 });
 
-scenario("timeout rejects with TimeoutError (request and client level)", async () => {
-  mockFetch(() => reply({}, { delay: 100 }));
-  const { get } = createClient("get");
+scenario(
+  "timeout rejects with TimeoutError (request and client level)",
+  async () => {
+    mockFetch(() => reply({}, { delay: 100 }));
+    const { get } = createClient("get");
 
-  expect(
-    (await settle(get("https://x.com/slow", { timeout: 10 }))).error,
-  ).to.be.instanceOf(TimeoutError);
+    expect(
+      (await settle(get("https://x.com/slow", { timeout: 10 }))).error,
+    ).to.be.instanceOf(TimeoutError);
 
-  expect(
-    await get("https://x.com/slow", {
-      timeout: 10,
-      fallback: (error) => error.name,
-    }),
-  ).to.equal("TimeoutError");
+    expect(
+      await get("https://x.com/slow", {
+        timeout: 10,
+        fallback: (error) => error.name,
+      }),
+    ).to.equal("TimeoutError");
 
-  const limited = createClient({ timeout: 10 });
-  expect(
-    (await settle(limited.request("GET", "https://x.com/slow"))).error,
-  ).to.be.instanceOf(TimeoutError);
+    const limited = createClient({ timeout: 10 });
+    expect(
+      (await settle(limited.request("GET", "https://x.com/slow"))).error,
+    ).to.be.instanceOf(TimeoutError);
 
-  mockFetch(() => reply({}, { delay: 5 }));
-  expect((await settle(get("https://x.com/fast", { timeout: 200 }))).error).to
-    .equal(undefined);
-});
+    mockFetch(() => reply({}, { delay: 5 }));
+    expect(
+      (await settle(get("https://x.com/fast", { timeout: 200 }))).error,
+    ).to.equal(undefined);
+  },
+);
 
 scenario("failed requests do not block identical ones", async () => {
   const { get } = createClient("get");
@@ -387,20 +408,23 @@ scenario("failed requests do not block identical ones", async () => {
 
 // ---- Cache ----------------
 
-scenario("cacheRequest returns cached value without a network request", async () => {
-  mockFetch(counter());
-  const { get } = createClient("get");
+scenario(
+  "cacheRequest returns cached value without a network request",
+  async () => {
+    mockFetch(counter());
+    const { get } = createClient("get");
 
-  const first = await get("https://x.com/a", { cacheRequest: true });
-  const second = await get("https://x.com/a", { cacheRequest: true });
+    const first = await get("https://x.com/a", { cacheRequest: true });
+    const second = await get("https://x.com/a", { cacheRequest: true });
 
-  expect(second).to.equal(first);
-  expect(fetchCalls.length).to.equal(1);
-  expect("cacheRequest" in fetchCalls[0].init).to.equal(false);
+    expect(second).to.equal(first);
+    expect(fetchCalls.length).to.equal(1);
+    expect("cacheRequest" in fetchCalls[0].init).to.equal(false);
 
-  await get("https://x.com/a");
-  expect(fetchCalls.length).to.equal(2);
-});
+    await get("https://x.com/a");
+    expect(fetchCalls.length).to.equal(2);
+  },
+);
 
 scenario("cache is separated by Authorization header", async () => {
   mockFetch(counter());
@@ -434,8 +458,7 @@ scenario("cacheTTL expires entries", async () => {
 scenario("cacheMaxSize evicts the least recently used entry", async () => {
   mockFetch(counter());
   const { get } = createClient("get", { cacheMaxSize: 2 });
-  const cached = (path) =>
-    get(`https://x.com/${path}`, { cacheRequest: true });
+  const cached = (path) => get(`https://x.com/${path}`, { cacheRequest: true });
 
   await cached("1");
   await cached("2");
@@ -551,11 +574,14 @@ scenario("FormData body is sent without a manual content-type", async () => {
 
 // ---- Serializers ----------------
 
-scenario("objectToUrlString serializes primitives and keeps falsy values", async () => {
-  expect(
-    objectToUrlString({ a: 1, b: 0, c: false, d: "", e: "x y", "k y": "v" }),
-  ).to.equal("a=1&b=0&c=false&d=&e=x%20y&k%20y=v");
-});
+scenario(
+  "objectToUrlString serializes primitives and keeps falsy values",
+  async () => {
+    expect(
+      objectToUrlString({ a: 1, b: 0, c: false, d: "", e: "x y", "k y": "v" }),
+    ).to.equal("a=1&b=0&c=false&d=&e=x%20y&k%20y=v");
+  },
+);
 
 scenario("objectToUrlString serializes arrays and nested objects", async () => {
   expect(
@@ -569,15 +595,18 @@ scenario("objectToUrlString serializes arrays and nested objects", async () => {
   );
 });
 
-scenario("objectToUrlString handles null, undefined, empty arrays and Date", async () => {
-  expect(
-    objectToUrlString({ a: null, b: undefined, c: [], d: 1 }),
-  ).to.equal("a=&d=1");
-  expect(objectToUrlString({ d: new Date(0) })).to.equal(
-    "d=1970-01-01T00%3A00%3A00.000Z",
-  );
-  expect(objectToUrlString({})).to.equal("");
-});
+scenario(
+  "objectToUrlString handles null, undefined, empty arrays and Date",
+  async () => {
+    expect(objectToUrlString({ a: null, b: undefined, c: [], d: 1 })).to.equal(
+      "a=&d=1",
+    );
+    expect(objectToUrlString({ d: new Date(0) })).to.equal(
+      "d=1970-01-01T00%3A00%3A00.000Z",
+    );
+    expect(objectToUrlString({})).to.equal("");
+  },
+);
 
 scenario("objectToUrlString rejects invalid input", async () => {
   expect(() => objectToUrlString(null)).to.throw(TypeError);
@@ -635,7 +664,7 @@ try {
 // Latte does not wait for asynchronous modules, so the results are rendered here
 // using the same look as Latte reports.
 const header = document.createElement("h3");
-header.textContent = "request2 client";
+header.textContent = "request client";
 document.body.append(header);
 
 scenarios.forEach(({ name, error }) => {

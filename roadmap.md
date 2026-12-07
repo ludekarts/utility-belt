@@ -1,10 +1,10 @@
-# Roadmap: `request2.ts`
+# Roadmap: `request.ts`
 
 Lekki wrapper na `fetch`, który zastępuje stary `src/utils/request.ts`.
 
 ## Decyzje
 
-- Nowy plik `src/utils/request2.ts`. Stary `request.ts` zostaje usunięty (razem z eksportem w `src/index.ts`).
+- Nowy plik `src/utils/request.ts`. Stary `request.ts` zostaje usunięty (razem z eksportem w `src/index.ts`).
 - `playground/new-api.ts` to brudnopis i też zostaje usunięty.
 - Eksportujemy tylko `createClient(config)`. Brak domyślnej instancji `http`. Każdy klient ma własną kolejkę żądań i cache.
 - Brak debounce. Użytkownik implementuje go sam.
@@ -82,7 +82,7 @@ Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `json`, `body`, 
    - Samodzielne helpery, nie opcje `request`. Brak opcji `query` i `form`: wystarczy `get(url + "?" + objectToUrlString({...}))` oraz `post(url, { body: objectToDataForm({...}) })`. Płaskie parametry można zbudować natywnym `URLSearchParams`.
    - `objectToUrlString` zwraca string bez początkowego `?`.
    - Naprawione: `0`, `false`, `null`, pusta tablica i kodowanie kluczy.
-   - `request2` tylko usuwa ręczny `Content-Type`, gdy `body` jest `FormData` (przeglądarka dodaje boundary).
+   - `request` tylko usuwa ręczny `Content-Type`, gdy `body` jest `FormData` (przeglądarka dodaje boundary).
 
 ## Kolejność wdrożenia
 
@@ -93,11 +93,11 @@ Opcje pojedynczego żądania: `parser`, `processor`, `headers`, `json`, `body`, 
 5. Testy, dokumentacja i sprzątanie.
    - Strona testowa w `/tests/` z mockiem `fetch`.
    - Dokumentacja w nagłówku pliku.
-   - Podmiana eksportu w `src/index.ts` na `request2`.
+   - Podmiana eksportu w `src/index.ts` na `request`.
    - Usunięcie `src/utils/request.ts` i `playground/new-api.ts`.
    - Aktualizacja `README.md` i `docs/`, jeśli opisują stary `request`.
 
-Status: wszystkie kroki wykonane. Plik zostaje pod nazwą `request2.ts`.
+Status: wszystkie kroki wykonane. Plik zostaje pod nazwą `request.ts`.
 
 ## Znane błędy `request.ts`, których nowa wersja unika
 
