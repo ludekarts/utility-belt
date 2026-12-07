@@ -195,7 +195,7 @@ export default [
   },
   {
     file: "delay.ts",
-    environment: "Browser / Node",
+    environment: "Universal",
     utilities: [
       {
         name: "debounce",
@@ -501,55 +501,52 @@ export default [
   },
   {
     file: "request.ts",
-    environment: "Browser / Node",
+    environment: "Universal",
     utilities: [
       {
-        name: "request",
+        name: "createClient",
         description:
-          "Fetch a URL with parsing, deduplication, caching and fallbacks.",
-        signature: "request(url, options?)",
+          "Create an isolated fetch client with parsing, caching, aborting and request concurrency control.",
+        signature: "createClient(...methods, config?)",
         example:
-          'const users = await request("/api/users", {\n  cacheRequest: true,\n  fallback: []\n});',
+          'const { get, post, abort, clearCache } = createClient("get", "post", {\n  baseURL: "https://api.example.com",\n  headers: { Authorization: "Bearer TOKEN" },\n  timeout: 10000\n});\n\nconst users = await get("/users", { cacheRequest: true, cacheTTL: 60000 });\nawait post("/users", { json: { name: "John" } });\nget("/search?q=js", { key: "search", concurrency: "latest" });\nabort("search");',
         options:
-          "options include method, fallback, requestHash, deduplicate, cacheRequest, responseParser and responseProcessor, plus fetch options.",
+          "Pass HTTP method names first to get shorthands (get, post, ...); `request(method, url, options?)`, `abort(key | RegExp)` and `clearCache(key? | RegExp?)` are always returned. Config: baseURL, headers, parser, processor, timeout, cacheMaxSize (default 100) plus fetch options. Request options: headers (object or function), json, body, parser, processor, fallback, signal, timeout, key, concurrency (share | parallel | latest | ignore), cacheRequest, cacheTTL, cacheKey plus fetch options. Non-2xx responses reject with HttpError, timeouts with TimeoutError and concurrency: ignore with IgnoredError. Each client keeps its own cache and pending requests.",
       },
       {
-        name: "requestConfigurator",
-        description: "Create a request function with a fixed HTTP method.",
-        signature: "requestConfigurator(method, globalOptions?)",
+        name: "HttpError",
+        description:
+          "Error thrown for non-2xx responses, with the response status and parsed body.",
+        signature: "HttpError { status, statusText, response, data }",
         example:
-          'const post = requestConfigurator("POST", { headers: { "Content-Type": "application/json" } });\nawait post("/api/items", { body: JSON.stringify(item) });',
-        options: "globalOptions apply to every created request.",
-      },
-      {
-        name: "abortRequest",
-        description: "Abort an active request by hash or method and URL.",
-        signature: "abortRequest(hashOrMethod, url?)",
-        example: 'abortRequest("GET", "/api/users");',
-        options: "Pass one value for a hash, or method plus URL.",
-      },
-      {
-        name: "clearCache",
-        description: "Clear cached request results.",
-        signature: "clearCache(hashOrMethod?, url?)",
-        example: "clearCache(/GET:.*users/);\nclearCache();",
+          'try {\n  await get("/users/1");\n} catch (error) {\n  if (error instanceof HttpError && error.status === 404) {\n    console.log(error.data);\n  }\n}',
         options:
-          "Accepts a hash string or RegExp. Call with no arguments to clear all.",
+          "`data` is the body parsed with the request parser (undefined when parsing fails); `response` is the original unread Response.",
       },
+    ],
+  },
+  {
+    file: "serializers.ts",
+    environment: "Universal",
+    utilities: [
       {
         name: "objectToUrlString",
-        description: "Serialize an object for URL-encoded request data.",
-        signature: "objectToUrlString(json)",
-        example: 'objectToUrlString({ page: 2, tag: ["js", "ts"] });',
-        options: "Array values are emitted as repeated keys.",
+        description:
+          "Serialize an object into a URL query string (without the leading ?).",
+        signature: "objectToUrlString(params)",
+        example:
+          'get(`/items?${objectToUrlString({ page: 2, tag: ["js", "ts"], filter: { active: true } })}`);\n// page=2&tag=js&tag=ts&filter[active]=true',
+        options:
+          "Arrays of primitives repeat the key, nested objects use brackets, Date becomes an ISO string, null gives an empty value and undefined values are skipped.",
       },
       {
         name: "objectToDataForm",
         description: "Convert a data object to FormData.",
         signature: "objectToDataForm(body)",
         example:
-          'const body = objectToDataForm({ title: "Report", attachment: file });',
-        options: "Supports FormData-compatible values including Blob/File.",
+          'post("/upload", { body: objectToDataForm({ title: "Report", attachment: file }) });',
+        options:
+          "Arrays append the same field for every item, Blob/File are appended as they are, Date as an ISO string and nested objects as JSON.",
       },
     ],
   },

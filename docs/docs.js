@@ -36,11 +36,11 @@ function render(query = "") {
   main.innerHTML = visibleModules.length
     ? visibleModules
         .map((module) => {
-          const badgeClass =
-            module.environment.includes("Node") &&
-            !module.environment.includes("Browser")
-              ? "node"
-              : "browser";
+          const badgeClass = module.environment.includes("Node")
+            ? "node"
+            : module.environment.includes("Browser")
+              ? "browser"
+              : "universal";
 
           return `
 		<section class="module" id="${module.file}">

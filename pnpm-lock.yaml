@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@ludekarts/latte':
-        specifier: 1.0.4
-        version: 1.0.4
+        specifier: 1.1.0
+        version: 1.1.0
       '@types/node':
         specifier: ^26.5.0
         version: 26.5.0
@@ -202,8 +202,8 @@ packages:
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
-  '@ludekarts/latte@1.0.4':
-    resolution: {integrity: sha512-Ri45Vrp7d+xlh468XPmhKJK7Nlzn4x38IKmbYm5dfZz3aCDjoMPwu8CTAsqbAKRB2EgwnUBJ92I/TaSSjqnCXA==}
+  '@ludekarts/latte@1.1.0':
+    resolution: {integrity: sha512-AShaKPa+KV3VHF8QZka4usy3Z0ZljhyCDBOmJ6O0qtVPlvKeTkuBlU3CPEFTCE8cdWv4gfObCfZiGp/+mp1l5A==}
 
   '@microsoft/api-extractor-model@7.33.11':
     resolution: {integrity: sha512-iDu1AtuRC2Z8XVs2SieZieVavF1FXPBX1C9pMexJh8Dx/Dd/3ZZ4nRQp/PU2Vk2rUHWuBz1wOyL4DcuhVnBXwg==}
@@ -869,7 +869,7 @@ snapshots:
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
-  '@ludekarts/latte@1.0.4': {}
+  '@ludekarts/latte@1.1.0': {}
 
   '@microsoft/api-extractor-model@7.33.11(@types/node@26.5.0)':
     dependencies:
