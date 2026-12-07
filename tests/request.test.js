@@ -9,13 +9,6 @@ const {
   objectToUrlString,
 } = UtilityBelt;
 
-// Scenarios are asynchronous, but Latte runs test callbacks synchronously and does not wait
-// for asynchronous modules, so the scenarios are executed here (top-level await)
-// and the results are rendered at the end of this file.
-const scenarios = [];
-const scenario = (name, run) => scenarios.push({ name, run, error: null });
-
-const originalFetch = window.fetch;
 let fetchCalls = [];
 let fetchHandler = () => reply({});
 
@@ -40,12 +33,27 @@ function mockFetch(handler) {
   fetchHandler = handler;
 }
 
-window.fetch = (url, init) =>
-  new Promise((resolve, reject) => {
-    fetchCalls.push({ url: String(url), init });
-    init.signal.addEventListener("abort", () => reject(init.signal.reason));
-    Promise.resolve(fetchHandler(String(url), init)).then(resolve, reject);
+const scenario = (name, run) => {
+  it(name, async () => {
+    const originalFetch = window.fetch;
+    fetchCalls = [];
+    fetchHandler = () => reply({});
+    window.fetch = (url, init) =>
+      new Promise((resolve, reject) => {
+        fetchCalls.push({ url: String(url), init });
+        init.signal.addEventListener("abort", () =>
+          reject(init.signal.reason),
+        );
+        Promise.resolve(fetchHandler(String(url), init)).then(resolve, reject);
+      });
+
+    try {
+      await run();
+    } finally {
+      window.fetch = originalFetch;
+    }
   });
+};
 
 const settle = (promise) =>
   promise.then(
@@ -58,7 +66,8 @@ const counter = () => {
   return () => reply({ n: ++count });
 };
 
-// ---- Core ----------------
+describe("Request client", () => {
+  // ---- Core ----------------
 
 scenario("parses JSON, applies baseURL and merges headers", async () => {
   mockFetch(() => reply({ a: 1 }));
@@ -642,37 +651,4 @@ scenario("objectToDataForm converts values to form fields", async () => {
   expect(() => objectToDataForm({ f: () => 1 })).to.throw(TypeError);
 });
 
-// ---- Run ----------------
-
-// Chai is loaded asynchronously by the test page.
-while (!window.expect) {
-  await sleep(10);
-}
-
-try {
-  for (const item of scenarios) {
-    try {
-      await item.run();
-    } catch (error) {
-      item.error = error;
-    }
-  }
-} finally {
-  window.fetch = originalFetch;
-}
-
-// Latte does not wait for asynchronous modules, so the results are rendered here
-// using the same look as Latte reports.
-const header = document.createElement("h3");
-header.textContent = "request client";
-document.body.append(header);
-
-scenarios.forEach(({ name, error }) => {
-  const message = document.createElement("div");
-  message.textContent = error
-    ? `[❌] ${name};\n ${error.message}`
-    : `[✅] ${name}`;
-  message.style.color = error ? "#e21743" : "#639043";
-  message.style.marginLeft = "1em";
-  document.body.append(message);
 });
