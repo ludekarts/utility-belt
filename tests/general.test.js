@@ -74,6 +74,8 @@ describe("Generla helpers tests", () => {
     expect(getCase(3)).to.equal("produkty");
     expect(getCase(5)).to.equal("produktów");
     expect(getCase(12)).to.equal("produktów");
+    expect(getCase(112)).to.equal("produktów");
+    expect(getCase(122)).to.equal("produkty");
   });
 
   it("Should give a randomnumber", () => {

@@ -125,8 +125,10 @@ Errors: synchronous helpers throw, promise-based helpers reject.
 
 - `getFormFields` returns the values of **unchecked** checkboxes too. Use `onlySelectedCheckboxes` for the selected ones only.
 - A field with one value is a string, with several an array. Fields with nothing to report are missing. Named buttons are included.
-- `updateForm` selects radios, and checkboxes sharing a name, by value: `{ mood: "good" }`. To change one box of a group and keep the rest pass `{ value: "a", checked: false }`.
-- To tick a single checkbox pass `true` or `{ checked: true }`.
+- `updateForm` selects radios and checkboxes by value, `{ mood: "good" }`, and never changes their `value`. Arrays select several: `{ tags: ["a", "b"] }`; `[]` clears them.
+- `true` / `false` ticks a checkbox. To change one box of a group and keep the rest pass `{ value: "a", checked: false }`. On a single checkbox `{ value, checked }` also sets its `value`.
+- To write `getFormFields` output back with `updateForm`, read it with `includeCheckboxState: true`. The default output lists unchecked boxes, so writing it back ticks them.
+- Fields missing from the `updateForm` source are left unchanged.
 
 ### DOM and events
 
@@ -138,11 +140,9 @@ Errors: synchronous helpers throw, promise-based helpers reject.
 
 ### Data
 
-- `getQueryParams` returns `[]` when the URL has no `?` (even for `name[]`), and a `#fragment` stays in the last value. Strip it first.
-- `parseCliParams` mutates the array you pass. Pass a copy such as `process.argv.slice(2)`.
+- `getQueryParams` returns `[]` when the URL has no `?` (even for `name[]`).
 - `isPromise` needs both `then` and `catch`. `isObject` is also true for `Date`, `Map` and class instances.
 - `zipArray` returns pairs: `[[a1, b1], [a2, b2]]`.
-- `plPlurals` picks the wrong form for 112-114, 212-214 and so on.
 - `uid("--short")` is random and has no fixed length; use `uid()` when uniqueness matters.
 - `transformObject` keeps the original value when the transformer returns `undefined`.
 

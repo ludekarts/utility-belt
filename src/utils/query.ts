@@ -3,7 +3,7 @@
  *
  * Requested values are returned in the same order as their requested names.
  * A plain name returns its first value when a key is duplicated; append `[]` to
- * the name to return every value in URL order.
+ * the name to return every value in URL order. A trailing `#fragment` is ignored.
  *
  * @example
  *
@@ -26,7 +26,9 @@ export function getQueryParams(
 
   if (qIndex === -1) return [];
 
-  const searchParams = new URLSearchParams(url.slice(qIndex + 1));
+  // Cut the fragment only after "?", so hash routes like "/#/page?id=1" still work.
+  const [query] = url.slice(qIndex + 1).split("#", 1);
+  const searchParams = new URLSearchParams(query);
   return params.map((param) => {
     if (param.endsWith("[]")) {
       const searchParam = param.slice(0, -2);
@@ -115,9 +117,8 @@ function updateParam(
 /**
  * Parse CLI parameters.
  *
- * Existing keys retain their order when updated. Array values replace all
- * existing values and are appended in array order. A value of `undefined`
- * removes all occurrences of its key. URL fragments are preserved.
+ * A flag followed by a value returns that value, a flag without one returns
+ * `true` and a missing flag returns `undefined`. `params` is not modified.
  *
  * @param params - Array of CLI parameters (typically `process.argv.slice(2)`).
  * @param flags - List of flags to parse from the CLI parameters.
@@ -142,7 +143,6 @@ export function parseCliParams(
   if (!Array.isArray(params)) {
     throw new Error("Cannot parse params. Params must be an array");
   }
-  params.unshift(undefined);
   return flags.map((flag) => {
     const index = params.indexOf(flag);
     const value = params[index + 1];

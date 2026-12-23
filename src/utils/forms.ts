@@ -1,6 +1,18 @@
+export type CheckboxValue = { value?: string; checked: boolean };
+export type FormValue = string | boolean | CheckboxValue;
+export type FormFields = Record<string, FormValue | FormValue[]>;
+export type FormUpdateValue = FormValue | number | null;
+export type FormFieldsOptions = {
+  onlySelectedCheckboxes?: boolean;
+  includeCheckboxState?: boolean;
+  onlyCheckboxState?: boolean;
+  onlyRecentValues?: boolean;
+};
+
 /**
  *
  * Get an object with all form fields and their values.
+ * A field with one value is returned as is, with several values as an array.
  *
  * @example
  *
@@ -17,7 +29,8 @@
  * // element => ["🔥", "💧"]
  *
  * Checkbox values are included whether checked or not. Radio groups include
- * only their checked value. Disabled form controls are excluded.
+ * only their checked value, `<select multiple>` its selected options.
+ * Disabled form controls are excluded.
  *
  * OR w/ options:
  *
@@ -34,30 +47,25 @@
  * -> onlyRecentValues: true - include only the most recent (last in the DOM tree) value for each "name" field
  *
  * const { name, age, mood, element } = getFormFields("#myForm",  { onlyRecentValues: true });
- * // element => ["💧"]
+ * // element => "💧"
  *
  * -> onlySelectedCheckboxes: true - include in the result only value of selected checkboxes
  *
  * const { name, age, mood, element } = getFormFields("#myForm",  { onlySelectedCheckboxes: true });
- * // element => ["🔥"]
+ * // element => "🔥"
  *
  */
-
-export type CheckboxValue = { value?: string; checked: boolean };
-export type FormValue = string | boolean | CheckboxValue;
-export type FormFields = Record<string, FormValue | FormValue[]>;
-export type FormUpdateValue = FormValue | number | null;
-export type FormFieldsOptions = {
-  onlySelectedCheckboxes?: boolean;
-  includeCheckboxState?: boolean;
-  onlyCheckboxState?: boolean;
-  onlyRecentValues?: boolean;
-};
-
 export function getFormFields<R extends FormFields = FormFields>(
-  form: HTMLFormElement,
+  selector: HTMLFormElement | string,
   options: FormFieldsOptions = {},
 ): R {
+  const form =
+    typeof selector === "string" ? document.querySelector(selector) : selector;
+
+  if (!form) {
+    throw new Error("GetFormFieldsError:Cannot find form element to read");
+  }
+
   const {
     onlySelectedCheckboxes = false,
     includeCheckboxState = false,
@@ -66,8 +74,13 @@ export function getFormFields<R extends FormFields = FormFields>(
   } = options;
   const fields = new Map<string, FormValue[]>();
 
-  for (const element of form.elements) {
-    if (!isFormControl(element) || !element.name || element.disabled) {
+  for (const element of (form as HTMLFormElement).elements) {
+    // ":disabled" also covers controls inside a disabled <fieldset>.
+    if (
+      !isFormControl(element) ||
+      !element.name ||
+      element.matches(":disabled")
+    ) {
       continue;
     }
 
@@ -97,6 +110,12 @@ export function getFormFields<R extends FormFields = FormFields>(
     // Handle radio buttons.
     else if (element instanceof HTMLInputElement && element.type === "radio") {
       element.checked && fields.set(name, [value]);
+    } else if (element instanceof HTMLSelectElement && element.multiple) {
+      fields
+        .get(name)
+        ?.push(
+          ...Array.from(element.selectedOptions, (option) => option.value),
+        );
     }
 
     // Handle other input types.
@@ -134,12 +153,12 @@ export function getFormFields<R extends FormFields = FormFields>(
  *
  *
  * @example
- *`
+ *
  *💡HINT:
- * If you wnant to update other properties on the input e.g. "checked" field then use object notation
+ * If you want to update other properties on the input e.g. "checked" field then use object notation
  * instead a plain value like so:
-
- * formUpdate("#form", {
+ *
+ * updateForm("#form", {
  *   name: "Rex",
  *   active: {
  *     checked: true,
@@ -148,8 +167,8 @@ export function getFormFields<R extends FormFields = FormFields>(
  * });
  *
  * 💡HINT:
- *  For radio buttons, and checkboxes sharing a name, the value selects the matching
- *  option. The "value" attributes of the inputs are not changed e.g.:
+ *  For radio buttons and checkboxes the value selects the matching input.
+ *  Their "value" attributes are not changed e.g.:
  *
  *  <form id="form">
  *    <input type="radio" name="mood" value="bad">
@@ -161,14 +180,21 @@ export function getFormFields<R extends FormFields = FormFields>(
  *
  * updateForm("#form", { mood: "good" });
  *
- *  Use object notation to check or uncheck one option of a checkbox group and keep
- *  the others: { element: { value: "🔥", checked: false } }.
  *  A boolean checks or unchecks a checkbox: { active: true }.
+ *  Use object notation to check or uncheck one checkbox of a group and keep
+ *  the others: { element: { value: "🔥", checked: false } }.
+ *  On a single checkbox object notation also sets its "value".
+ *
+ * 💡HINT:
+ *  Arrays select several checkboxes or <select multiple> options: { element: ["🔥", "💧"] }.
+ *  The output of getFormFields with "includeCheckboxState" or "onlySelectedCheckboxes"
+ *  can be passed back. Note that by default it lists unchecked checkboxes too.
+ *  Other inputs sharing a name receive the array items in DOM order.
  *
  **/
 export function updateForm(
   selector: HTMLFormElement | string,
-  source: Record<string, FormUpdateValue>,
+  source: Record<string, FormUpdateValue | FormUpdateValue[]>,
 ) {
   const form =
     selector instanceof HTMLFormElement
@@ -178,23 +204,21 @@ export function updateForm(
   if (form instanceof HTMLFormElement) {
     const elements = Array.from(form.elements);
     elements.forEach((element) => {
-      if (isFormControl(element) && element.name) {
+      if (
+        isFormControl(element) &&
+        element.name &&
+        Object.hasOwn(source, element.name)
+      ) {
         const value = source[element.name];
-        if (value !== undefined) {
-          if (isOption(element, elements)) {
-            updateOption(element, value);
-          } else if (isCheckbox(element) && typeof value === "boolean") {
-            element.checked = value;
-          } else if (isSimpleValue(value)) {
-            element.value = value === null ? "" : String(value);
-          } else {
-            if (value.value !== undefined) {
-              element.value = value.value;
-            }
-            if (element instanceof HTMLInputElement) {
-              element.checked = value.checked;
-            }
-          }
+        if (value === undefined) {
+          return;
+        }
+        if (element instanceof HTMLSelectElement && element.multiple) {
+          updateSelect(element, value);
+        } else if (Array.isArray(value)) {
+          updateFromList(element, value, elements);
+        } else {
+          updateControl(element, value, elements);
         }
       }
     });
@@ -203,13 +227,104 @@ export function updateForm(
   }
 }
 
-function isFormControl(
-  element: Element,
-): element is
+type FormControl =
   | HTMLInputElement
   | HTMLSelectElement
   | HTMLButtonElement
-  | HTMLTextAreaElement {
+  | HTMLTextAreaElement;
+
+function updateControl(
+  element: FormControl,
+  value: FormUpdateValue,
+  elements: Element[],
+) {
+  if (isToggle(element)) {
+    // The "value" of a radio or checkbox identifies it, so it's only set explicitly on a single checkbox.
+    if (isSimpleValue(value)) {
+      element.checked =
+        typeof value === "boolean" && element.type === "checkbox"
+          ? value
+          : value !== null && element.value === String(value);
+    } else if (!isGrouped(element, elements)) {
+      if (value.value !== undefined) {
+        element.value = value.value;
+      }
+      element.checked = value.checked;
+    } else if (value.value === undefined || value.value === element.value) {
+      element.checked = value.checked;
+    }
+  } else if (element.type === "file") {
+    // Browsers only allow to clear a file input.
+    if (value === null || value === "") {
+      element.value = "";
+    }
+  } else if (isSimpleValue(value)) {
+    element.value = value === null ? "" : String(value);
+  } else {
+    if (value.value !== undefined) {
+      element.value = value.value;
+    }
+    if (element instanceof HTMLInputElement) {
+      element.checked = value.checked;
+    }
+  }
+}
+
+function updateFromList(
+  element: FormControl,
+  list: FormUpdateValue[],
+  elements: Element[],
+) {
+  const [first] = list;
+  // Booleans and objects without "value" describe states, not selected values.
+  const isStateList =
+    typeof first === "boolean" ||
+    (!isSimpleValue(first) && first !== undefined && first.value === undefined);
+
+  if (isToggle(element) && !isStateList) {
+    if (isSimpleValue(first) || first === undefined) {
+      element.checked = list.some((item) => String(item) === element.value);
+    } else {
+      const match = list.find(
+        (item) => !isSimpleValue(item) && item.value === element.value,
+      ) as CheckboxValue | undefined;
+      if (match) {
+        element.checked = match.checked;
+      }
+    }
+  } else {
+    // By position among the enabled controls of the same name.
+    const position = elements
+      .filter(
+        (other) =>
+          isFormControl(other) &&
+          other.name === element.name &&
+          isToggle(other) === isToggle(element) &&
+          !other.matches(":disabled"),
+      )
+      .indexOf(element);
+    const item = list[position];
+    if (item !== undefined) {
+      updateControl(element, item, elements);
+    }
+  }
+}
+
+function updateSelect(
+  select: HTMLSelectElement,
+  value: FormUpdateValue | FormUpdateValue[],
+) {
+  const selected = [value]
+    .flat()
+    .filter((item) => item !== null)
+    .map((item) => (isSimpleValue(item) ? String(item) : item!.value));
+
+  for (const option of select.options) {
+    option.selected = selected.includes(option.value);
+  }
+}
+
+function isFormControl(element: Element): element is FormControl {
   return (
     element instanceof HTMLInputElement ||
     element instanceof HTMLSelectElement ||
@@ -218,38 +333,23 @@ function isFormControl(
   );
 }
 
-function isCheckbox(element: Element): element is HTMLInputElement {
-  return element instanceof HTMLInputElement && element.type === "checkbox";
-}
-
-// Radio buttons and checkboxes sharing a name.
-function isOption(
-  element: Element,
-  elements: Element[],
-): element is HTMLInputElement {
-  if (element instanceof HTMLInputElement && element.type === "radio") {
-    return true;
-  }
+// Radio buttons and checkboxes.
+function isToggle(element: Element): element is HTMLInputElement {
   return (
-    isCheckbox(element) &&
-    elements.some(
-      (other) =>
-        other !== element && isCheckbox(other) && other.name === element.name,
-    )
+    element instanceof HTMLInputElement &&
+    (element.type === "radio" || element.type === "checkbox")
   );
 }
 
-// The "value" of an option identifies it, so it's never overwritten.
-function updateOption(input: HTMLInputElement, value: FormUpdateValue) {
-  if (!isSimpleValue(value)) {
-    if (value.value === undefined || value.value === input.value) {
-      input.checked = value.checked;
-    }
-  } else if (typeof value === "boolean" && input.type === "checkbox") {
-    input.checked = value;
-  } else {
-    input.checked = value !== null && input.value === String(value);
-  }
+// Radios, and checkboxes sharing a name.
+function isGrouped(input: HTMLInputElement, elements: Element[]) {
+  return (
+    input.type === "radio" ||
+    elements.some(
+      (other) =>
+        other !== input && isToggle(other) && other.name === input.name,
+    )
+  );
 }
 
 function isSimpleValue(

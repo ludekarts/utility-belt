@@ -131,7 +131,7 @@ export function plPlurals(settings: plPluralsSettings = {}) {
     const mod10 = value % 10;
     return value === 1
       ? one
-      : !moduloCases.includes(mod10) || manyCases.includes(value)
+      : !moduloCases.includes(mod10) || manyCases.includes(value % 100)
         ? many
         : few;
   };

@@ -1,7 +1,24 @@
 import "../dist/utility-belt.umd.js";
 
 describe("Query helpers", () => {
-  const { getQueryParams, updateQueryParams } = window.UtilityBelt;
+  const { getQueryParams, updateQueryParams, parseCliParams } =
+    window.UtilityBelt;
+
+  it("Should ignore the fragment after the query", () => {
+    expect(getQueryParams("id", "/items?id=1#top")).to.eql(["1"]);
+    expect(getQueryParams("id", "/#/items?id=1")).to.eql(["1"]);
+  });
+
+  it("Should parse CLI params without modifying them", () => {
+    const params = ["-a", "1", "-b"];
+
+    expect(parseCliParams(params, "-a", "-b", "-c")).to.eql([
+      "1",
+      true,
+      undefined,
+    ]);
+    expect(params).to.eql(["-a", "1", "-b"]);
+  });
 
   it("Should get query params", () => {
     const [id, user] = getQueryParams(

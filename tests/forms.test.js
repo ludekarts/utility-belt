@@ -99,9 +99,85 @@ describe("Forms helpers", () => {
     expect(form.elements.active.checked).to.be.true;
     expect(form.elements.active.value).to.equal("yes");
   });
+
+  it("Should treat a single checkbox like a group for plain values", () => {
+    const form = makeForm(
+      `<input type="checkbox" name="tag" value="a" checked>`,
+    );
+    const { tag } = form.elements;
+
+    updateForm(form, { tag: "b" });
+    expect([tag.value, tag.checked]).to.eql(["a", false]);
+    updateForm(form, { tag: ["a"] });
+    expect(tag.checked).to.be.true;
+    updateForm(form, { tag: null });
+    expect([tag.value, tag.checked]).to.eql(["a", false]);
+    updateForm(form, { tag: { value: "c", checked: true } });
+    expect([tag.value, tag.checked]).to.eql(["c", true]);
+  });
+
+  it("Should write back what getFormFields returns", () => {
+    const html = `
+      <input type="checkbox" name="box" value="a">
+      <input type="checkbox" name="box" value="b" checked>
+      <input type="text" name="text" value="">
+      <input type="text" name="text" value="" disabled>
+      <input type="text" name="text" value="">
+      <select multiple name="many"><option>x</option><option>y</option><option>z</option></select>`;
+    const source = makeForm(html);
+    const [first, , third] = source.querySelectorAll("[name=text]");
+    first.value = "1";
+    third.value = "3";
+    updateForm(source, { many: ["x", "z"] });
+
+    [
+      { includeCheckboxState: true },
+      { onlyCheckboxState: true },
+      { onlySelectedCheckboxes: true },
+    ].forEach((options) => {
+      const target = makeForm(html);
+      updateForm(target, getFormFields(source, options));
+      expect(getFormFields(target)).to.eql(getFormFields(source));
+      expect(
+        getFormFields(target, { includeCheckboxState: true }),
+      ).to.eql(getFormFields(source, { includeCheckboxState: true }));
+    });
+    expect(getFormFields(source).many).to.eql(["x", "z"]);
+  });
+
+  it("Should accept a selector and skip controls in a disabled fieldset", () => {
+    const form = makeForm(`
+      <input name="name" value="John">
+      <fieldset disabled><input name="secret" value="x"></fieldset>`);
+    form.id = "selector-form";
+    document.body.appendChild(form);
+
+    expect(getFormFields("#selector-form")).to.eql({ name: "John" });
+    expect(() => getFormFields("#missing")).to.throw("Cannot find form");
+
+    form.remove();
+  });
+
+  it("Should leave file inputs and fields missing in the source alone", () => {
+    const form = makeForm(`
+      <input type="file" name="file">
+      <input type="checkbox" name="constructor" checked>
+      <input name="name" value="old">`);
+
+    updateForm(form, { file: "a.txt", name: "new" });
+
+    expect(form.elements.name.value).to.equal("new");
+    expect(form.elements[1].checked).to.be.true;
+  });
 });
 
 // ---- Helpers ----------------
+
+function makeForm(html) {
+  const form = document.createElement("form");
+  form.innerHTML = html;
+  return form;
+}
 
 function createForm() {
   const form = document.createElement("form");
