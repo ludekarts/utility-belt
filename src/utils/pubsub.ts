@@ -66,24 +66,27 @@ export function PubSub(logger?: (event: LoggerEvent) => void) {
     off(n: string, e: string, o: ObserverCallback) {
       const { namespace, event, observer } = getParams(n, e, o);
 
-      if (namespaces.has(namespace)) {
-        const currentNamespace = namespaces.get(namespace)!;
+      const currentNamespace = namespaces.get(namespace);
 
-        if (currentNamespace.observers.has(event)) {
-          const observersList = currentNamespace.observers.get(event)!;
-          const index = observersList.indexOf(observer);
+      if (currentNamespace) {
+        const { observers, broadcasters } = currentNamespace;
+        const observersList =
+          event === "*" ? broadcasters : observers.get(event);
+        const index = observersList ? observersList.indexOf(observer) : -1;
 
-          if (~index) {
-            observersList.splice(index, 1);
+        if (~index) {
+          observersList!.splice(index, 1);
 
-            if (observersList.length) {
-              currentNamespace.observers.set(event, observersList);
-            } else {
-              currentNamespace.observers.delete(event);
-              if (currentNamespace.observers.size === 0 && namespace !== "/") {
-                namespaces.delete(namespace);
-              }
-            }
+          if (event !== "*" && observersList!.length === 0) {
+            observers.delete(event);
+          }
+
+          if (
+            namespace !== "/" &&
+            observers.size === 0 &&
+            broadcasters.length === 0
+          ) {
+            namespaces.delete(namespace);
           }
         }
       }
@@ -97,13 +100,13 @@ export function PubSub(logger?: (event: LoggerEvent) => void) {
       if (namespaces.has(namespace)) {
         const currentNamespace = namespaces.get(namespace)!;
 
-        currentNamespace.broadcasters.length &&
-          currentNamespace.broadcasters.forEach((broadcaster) =>
-            broadcaster(payload, event)
-          );
+        // Iterate over copies, so subscribers can unsubscribe while being called.
+        [...currentNamespace.broadcasters].forEach((broadcaster) =>
+          broadcaster(payload, event)
+        );
 
         if (currentNamespace.observers.has(event)) {
-          const observersList = currentNamespace.observers.get(event)!;
+          const observersList = [...currentNamespace.observers.get(event)!];
           const length = observersList.length;
 
           for (let i = 0; i < length; i++) {

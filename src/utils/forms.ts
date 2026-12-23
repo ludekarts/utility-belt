@@ -148,8 +148,8 @@ export function getFormFields<R extends FormFields = FormFields>(
  * });
  *
  * 💡HINT:
- *  If you want to update a multiple radio buttons with same name then just treat them as a one files input
- *  and set the value normally e.g.:
+ *  For radio buttons, and checkboxes sharing a name, the value selects the matching
+ *  option. The "value" attributes of the inputs are not changed e.g.:
  *
  *  <form id="form">
  *    <input type="radio" name="mood" value="bad">
@@ -159,12 +159,11 @@ export function getFormFields<R extends FormFields = FormFields>(
  *
  *  . . .
  *
- * formUpdate("#form", {
- *  mood: {
- *     value: "good",
- *     checked: true,
- *   }
- * });
+ * updateForm("#form", { mood: "good" });
+ *
+ *  Use object notation to check or uncheck one option of a checkbox group and keep
+ *  the others: { element: { value: "🔥", checked: false } }.
+ *  A boolean checks or unchecks a checkbox: { active: true }.
  *
  **/
 export function updateForm(
@@ -177,11 +176,16 @@ export function updateForm(
       : document.querySelector(selector);
 
   if (form instanceof HTMLFormElement) {
-    Array.from(form.elements).forEach((element) => {
+    const elements = Array.from(form.elements);
+    elements.forEach((element) => {
       if (isFormControl(element) && element.name) {
         const value = source[element.name];
         if (value !== undefined) {
-          if (isSimpleValue(value)) {
+          if (isOption(element, elements)) {
+            updateOption(element, value);
+          } else if (isCheckbox(element) && typeof value === "boolean") {
+            element.checked = value;
+          } else if (isSimpleValue(value)) {
             element.value = value === null ? "" : String(value);
           } else {
             if (value.value !== undefined) {
@@ -212,6 +216,40 @@ function isFormControl(
     element instanceof HTMLButtonElement ||
     element instanceof HTMLTextAreaElement
   );
+}
+
+function isCheckbox(element: Element): element is HTMLInputElement {
+  return element instanceof HTMLInputElement && element.type === "checkbox";
+}
+
+// Radio buttons and checkboxes sharing a name.
+function isOption(
+  element: Element,
+  elements: Element[],
+): element is HTMLInputElement {
+  if (element instanceof HTMLInputElement && element.type === "radio") {
+    return true;
+  }
+  return (
+    isCheckbox(element) &&
+    elements.some(
+      (other) =>
+        other !== element && isCheckbox(other) && other.name === element.name,
+    )
+  );
+}
+
+// The "value" of an option identifies it, so it's never overwritten.
+function updateOption(input: HTMLInputElement, value: FormUpdateValue) {
+  if (!isSimpleValue(value)) {
+    if (value.value === undefined || value.value === input.value) {
+      input.checked = value.checked;
+    }
+  } else if (typeof value === "boolean" && input.type === "checkbox") {
+    input.checked = value;
+  } else {
+    input.checked = value !== null && input.value === String(value);
+  }
 }
 
 function isSimpleValue(

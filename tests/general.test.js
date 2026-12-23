@@ -16,6 +16,7 @@ describe("Generla helpers tests", () => {
     expect(hyphenate("Łódź na tafli jeziora!")).to.equal(
       "lodz-na-tafli-jeziora",
     );
+    expect(hyphenate("Hello  big  World", "_")).to.equal("hello_big_world");
   });
 
   it("Should varify if value is an object", () => {

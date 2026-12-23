@@ -95,9 +95,7 @@ export function parseConfig(config: KeyConfig): string {
 
   if (typeof config === "string") {
     const keys = config.split("+");
-    const key = keys
-      .filter(notActionKey)
-      .map((key) => (/^\w$/.test(key) ? `Key${key}` : key));
+    const key = keys.filter(notActionKey).map(toKeyCode);
     if (key.length > 1) {
       throw new Error("KeyboardHelperError: Too many keys in config");
     }
@@ -110,7 +108,7 @@ export function parseConfig(config: KeyConfig): string {
   } else if (typeof config === "object") {
     const { shift, ctrl, alt, meta, key } = config;
     keyHash =
-      key +
+      toKeyCode(key) +
       (Boolean(shift) ? "+Shift" : "") +
       (Boolean(ctrl) ? "+Ctrl" : "") +
       (Boolean(alt) ? "+Alt" : "") +
@@ -120,6 +118,13 @@ export function parseConfig(config: KeyConfig): string {
   }
 
   return keyHash;
+}
+
+// Single letters and digits to their "event.code" form: "z" -> "KeyZ", "1" -> "Digit1".
+function toKeyCode(key: string) {
+  if (/^[a-z]$/i.test(key)) return `Key${key.toUpperCase()}`;
+  if (/^\d$/.test(key)) return `Digit${key}`;
+  return key;
 }
 
 function notActionKey(key: string) {

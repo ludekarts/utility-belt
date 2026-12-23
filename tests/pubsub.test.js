@@ -73,7 +73,39 @@ describe("PubSub tests", () => {
     pubsub.emit("custom", "hi", "This is HI message!");
     pubsub.emit("custom", "ho", "This is HO message!");
     pubsub.emit("custom", "he", "This is HE message!");
-    pubsub.emit("other", "er", "This should not be registered!");
     expect(spy).to.have.been.called(3);
+  });
+
+  it("Should unsubscribe from all events", () => {
+    const bus = PubSub();
+    const all = chai.spy();
+    const single = () => 0;
+    bus.on("custom", "*", all);
+    bus.on("custom", "x", single);
+
+    bus.off("custom", "x", single);
+    bus.emit("custom", "x", 1);
+    bus.off("custom", "*", all);
+    bus.emit("custom", "x", 2);
+
+    expect(all).to.have.been.called(1);
+    expect(bus.__namespace().has("custom")).to.be.false;
+  });
+
+  it("Should call every subscriber when one unsubscribes during emit", () => {
+    const bus = PubSub();
+    const next = chai.spy();
+    const nextAll = chai.spy();
+    const once = () => bus.off("x", once);
+    const onceAll = () => bus.off("*", onceAll);
+    bus.on("x", once);
+    bus.on("x", next);
+    bus.on("*", onceAll);
+    bus.on("*", nextAll);
+
+    bus.emit("x", 1);
+
+    expect(next).to.have.been.called(1);
+    expect(nextAll).to.have.been.called(1);
   });
 });

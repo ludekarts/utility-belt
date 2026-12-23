@@ -9,3 +9,4 @@ import "./strings.test.js";
 import "./request.test.js";
 import "./compress.test.js";
 import "./transform.test.js";
+import "./keyboard.test.js";

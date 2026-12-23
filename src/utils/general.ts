@@ -22,15 +22,12 @@ export function hyphenate(value: string, connector: string = "-") {
     ź: "z",
     " ": "-",
   };
-  const hyphenatedValue = value
+  return value
     .trim()
     .toLowerCase()
     .replace(/[\Wąćęłńóśżź_ ]/g, (match: string) => dict[match] || "")
-    .replace(/-{2,}/, "-");
-
-  return typeof connector === "string"
-    ? hyphenatedValue
-    : hyphenatedValue.replace("-", connector);
+    .split(/-+/)
+    .join(connector);
 }
 
 /**

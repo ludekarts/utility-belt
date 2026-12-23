@@ -125,20 +125,19 @@ Errors: synchronous helpers throw, promise-based helpers reject.
 
 - `getFormFields` returns the values of **unchecked** checkboxes too. Use `onlySelectedCheckboxes` for the selected ones only.
 - A field with one value is a string, with several an array. Fields with nothing to report are missing. Named buttons are included.
-- `updateForm` does **not** work for radio groups or several checkboxes sharing a name: it overwrites every input's `value`. Set `input.checked` yourself.
-- To tick a single checkbox pass `{ checked: true }`, not `true`.
+- `updateForm` selects radios, and checkboxes sharing a name, by value: `{ mood: "good" }`. To change one box of a group and keep the rest pass `{ value: "a", checked: false }`.
+- To tick a single checkbox pass `true` or `{ checked: true }`.
 
 ### DOM and events
 
 - `getNodesPath(selector)` returns a function: `getNodesPath(".root")(node)`. The result excludes the `.root` element.
-- `moveNodes(source, target, "--after")` reverses the order of the moved nodes. The TypeScript type accepts one flag only.
+- `moveNodes` with `"--before"` or `"--after"` throws when the target has no parent node.
 - `catchAction` matches only `event.target` itself. Give children of an action element `pointer-events: none`.
-- `keyboard` uses `event.code`. In string notation letters are converted (`"Z"` to `KeyZ`), digits must be written `"Digit1"`, and object notation always needs the full code (`{ key: "KeyZ", ctrl: true }`).
+- `keyboard` matches `event.code`. Single letters and digits are converted (`"Z"` to `KeyZ`, `"1"` to `Digit1`); use the code name for other keys (`"Enter"`, `"Slash"`).
 - `fragment`, `importHtml` and `includeScriptTag` must only receive trusted markup and URLs.
 
 ### Data
 
-- `hyphenate` ignores the `connector` argument and always uses `-`. Repeated spaces can leave `--` behind.
 - `getQueryParams` returns `[]` when the URL has no `?` (even for `name[]`), and a `#fragment` stays in the last value. Strip it first.
 - `parseCliParams` mutates the array you pass. Pass a copy such as `process.argv.slice(2)`.
 - `isPromise` needs both `then` and `catch`. `isObject` is also true for `Date`, `Map` and class instances.
@@ -146,11 +145,10 @@ Errors: synchronous helpers throw, promise-based helpers reject.
 - `plPlurals` picks the wrong form for 112-114, 212-214 and so on.
 - `uid("--short")` is random and has no fixed length; use `uid()` when uniqueness matters.
 - `transformObject` keeps the original value when the transformer returns `undefined`.
-- `compressJson` throws `RangeError` for large data (roughly over 100 KB after compression).
 
 ### PubSub, clipboard
 
-- Unsubscribe with `off` using the same function reference. `off` cannot remove `"*"` subscribers.
+- Unsubscribe with `off` using the same namespace, event and function reference.
 - In a custom namespace always emit a payload: `emit("ns", "event")` is read as event `"ns"` in the default namespace.
 - `copyToClipboard` returns `undefined` on failure instead of throwing.
 

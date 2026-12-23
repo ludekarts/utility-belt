@@ -12,10 +12,13 @@ export async function compressJson(json: any) {
   const response = await new Response(compressedStream);
   const blob = await response.blob();
   const buffer = await blob.arrayBuffer();
-  const base64Encoded = globalThis.btoa(
-    String.fromCharCode(...new Uint8Array(buffer)),
-  );
-  return base64Encoded;
+  const bytes = new Uint8Array(buffer);
+  let binaryString = "";
+  // Passing all bytes at once overflows the call stack for large data.
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binaryString += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return globalThis.btoa(binaryString);
 }
 
 /**

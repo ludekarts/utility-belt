@@ -37,4 +37,23 @@ describe("DOM helper boundaries", () => {
     expect(target.childNodes).to.have.length(2);
     expect(source.childNodes).to.have.length(0);
   });
+
+  it("keeps node order next to the target and rejects a detached one", () => {
+    const create = () => {
+      const root = document.createElement("div");
+      root.innerHTML = "<p><a>1</a><a>2</a></p><p>|</p>";
+      return root;
+    };
+
+    const after = create();
+    moveNodes(after.firstChild, after.lastChild, "--after --rm-source");
+    const before = create();
+    moveNodes(before.firstChild, before.lastChild, "--before");
+
+    expect(after.textContent).to.equal("|12");
+    expect(before.textContent).to.equal("12|");
+    expect(() =>
+      moveNodes(create(), document.createElement("div"), "--after"),
+    ).to.throw("target must have a parent node");
+  });
 });

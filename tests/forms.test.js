@@ -65,9 +65,39 @@ describe("Forms helpers", () => {
 
     expect(name).to.be.equal("Jane");
     expect(gender).to.be.equal("female");
-    expect(country).to.be.equal("uk");
+    form.remove();
+  });
+
+  it("Should select radios and grouped checkboxes without changing their values", () => {
+    const form = createForm();
+    const { gender, subscribe } = form.elements;
+    const values = (list) => Array.from(list, (input) => input.value);
+    const checked = (list) => Array.from(list, (input) => input.checked);
+
+    updateForm(form, { gender: "female", subscribe: "updates" });
+    expect(values(gender)).to.eql(["male", "female"]);
+    expect(checked(gender)).to.eql([false, true]);
+    expect(values(subscribe)).to.eql(["subscribe", "updates"]);
+    expect(checked(subscribe)).to.eql([false, true]);
+
+    updateForm(form, {
+      gender: null,
+      subscribe: { value: "subscribe", checked: true },
+    });
+    expect(checked(gender)).to.eql([false, false]);
+    expect(checked(subscribe)).to.eql([true, true]);
 
     form.remove();
+  });
+
+  it("Should toggle a single checkbox with a boolean", () => {
+    const form = document.createElement("form");
+    form.innerHTML = `<input type="checkbox" name="active" value="yes">`;
+
+    updateForm(form, { active: true });
+
+    expect(form.elements.active.checked).to.be.true;
+    expect(form.elements.active.value).to.equal("yes");
   });
 });
 

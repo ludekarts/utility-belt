@@ -17,4 +17,16 @@ describe("Compress JSON helpers tests", () => {
     expect(decompressed).to.be.an("object");
     expect(decompressed).to.eql(user);
   });
+
+  it("Should handle data larger than the call stack allows to spread", async () => {
+    // Random data, so it stays large after compression.
+    const bytes = new Uint8Array(65536);
+    const data = Array.from({ length: 5 }, () =>
+      Array.from(crypto.getRandomValues(bytes)),
+    );
+
+    const decompressed = await decompressJson(await compressJson(data));
+
+    expect(decompressed).to.eql(data);
+  });
 });

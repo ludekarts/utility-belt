@@ -204,7 +204,11 @@ export function copyAttrs(from: Element, to: Element, excluded: string[] = []) {
  * moveNodes(source, target, "--before --rm-source");
  */
 
-type MoveNodesOptions = "--into" | "--after" | "--before" | "--rm-source";
+type MoveNodesPosition = "--into" | "--after" | "--before";
+type MoveNodesOptions =
+  | MoveNodesPosition
+  | "--rm-source"
+  | `${MoveNodesPosition} --rm-source`;
 
 export function moveNodes(
   source: Element,
@@ -221,10 +225,23 @@ export function moveNodes(
     throw new Error("moveNodes error: source and target must be DOM elements");
   }
 
+  const isSibling =
+    options.includes("--before") || options.includes("--after");
+
+  // before() and after() do nothing on a detached node, so the loops below would never end.
+  if (isSibling && !target.parentNode) {
+    throw new Error("moveNodes error: target must have a parent node");
+  }
+
   if (options.includes("--before")) {
     while (source.childNodes.length > 0) target.before(source.firstChild!);
   } else if (options.includes("--after")) {
-    while (source.childNodes.length > 0) target.after(source.firstChild!);
+    let previous: ChildNode = target;
+    while (source.firstChild) {
+      const node: ChildNode = source.firstChild;
+      previous.after(node);
+      previous = node;
+    }
   } else {
     // --into
     while (source.childNodes.length > 0) target.appendChild(source.firstChild!);
