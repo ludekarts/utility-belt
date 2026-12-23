@@ -139,7 +139,7 @@ export function includeScriptTag(
  * <div data-import="./path/to/file.html"></div>
  */
 
-export default function importHtml(doneCallback: () => void) {
+export function importHtml(doneCallback: () => void) {
   requireDocument("importHtml");
   if (
     typeof globalThis.fetch !== "function" ||

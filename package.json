@@ -3,22 +3,23 @@
   "version": "0.9.0-beta.4",
   "description": "JavaScript Utilities Collection",
   "files": [
-    "dist"
+    "dist",
+    "skills"
   ],
   "types": "./dist/utility-belt.d.ts",
   "type": "module",
-  "main": "./dist/utility-belt.cjs.js",
+  "main": "./dist/utility-belt.cjs",
   "module": "./dist/utility-belt.es.js",
   "exports": {
     ".": {
       "types": "./dist/utility-belt.d.ts",
       "import": "./dist/utility-belt.es.js",
-      "require": "./dist/utility-belt.cjs.js"
+      "require": "./dist/utility-belt.cjs"
     },
     "./node": {
       "types": "./dist/node.d.ts",
       "import": "./dist/node.es.js",
-      "require": "./dist/node.cjs.js"
+      "require": "./dist/node.cjs"
     }
   },
   "repository": {

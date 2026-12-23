@@ -2,6 +2,17 @@
 
 JavaScript Utilities Collection
 
+## Agent Skill
+
+The package ships an [Agent Skill](./skills/utility-belt/SKILL.md) that teaches coding agents how to use the library. Install it in a project that depends on Utility Belt:
+
+```bash
+npm install @ludekarts/utility-belt
+npx skills sync -y
+```
+
+[`skills sync`](https://github.com/vercel-labs/skills) (Node.js 22.20 or newer) links skills bundled with your dependencies into the agent directories, such as `.agents/skills/`, so the skill follows the installed package version. You can also copy `node_modules/@ludekarts/utility-belt/skills/utility-belt` into your agent's skills directory, e.g. `.github/skills/` or `.claude/skills/`.
+
 ## Error Handling
 
 Utility Belt uses the following error and result conventions:
