@@ -24,7 +24,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/ludekarts/utility-belt.git"
+    "url": "git+https://github.com/ludekarts/utility-belt.git"
   },
   "author": "Wojciech Ludwin << @ludekarts >>",
   "license": "ISC",
