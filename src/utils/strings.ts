@@ -11,15 +11,13 @@ export function splitAtIndex(str: string, index: number) {
 }
 
 /**
- * Place @insertStr string into @baseStr string at given @position number
+ * Insert @insertStr string into @baseStr string at given @position number
  *
  * @example
  *
- * placeStrBetween("Hello world", "beautiful ", 5); // "Hello beautiful world"
+ * insertStringAtIndex("Hello world", "beautiful ", 6); // "Hello beautiful world"
  *
  */
-
-//
 export function insertStringAtIndex(
   baseStr: string,
   insertStr: string,

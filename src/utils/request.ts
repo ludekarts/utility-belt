@@ -54,12 +54,14 @@
  * const list = await get("/users", { fallback: () => [] });
  *
  * // 📝 Caching (GET by default, other methods need `cacheKey`):
+ * // The cache stores the final result (after `parser` and both processors), not the Response.
+ * // A cache hit runs no fetch, parser or processor. Errors and `fallback` results are not cached.
  *
  * get("/users", { cacheRequest: true, cacheTTL: 60000 });
  * post("/search", { json: query, cacheRequest: true, cacheKey: "search" });
  * clearCache(); // all
- * clearCache("search"); // by key
- * clearCache(/\/users/); // by pattern
+ * clearCache("search"); // by exact key
+ * clearCache(/\/users/); // by pattern - default keys look like "GET:https://api.example.com/users"
  *
  * // 📝 Concurrency - what happens when the same request (same `key`) is already pending:
  * //  - "share"    (default for GET / HEAD) callers share one network request,
@@ -80,7 +82,9 @@
  * get("/users", { signal: controller.signal, timeout: 5000 });
  *
  * // Notes:
- * //  - The default request key is built from the method, URL (with query), body and Authorization header.
+ * //  - The default request key is built from the method, URL (with query), body and Authorization header:
+ * //    "GET:<absolute url>", followed by " body=..." and " auth=..." when present.
+ * //    `abort` and `clearCache` match a string against the whole key, so use a RegExp or your own key.
  * //    Body other than string / URLSearchParams (e.g. FormData) requires an explicit `key` / `cacheKey`.
  * //  - Parser and processor are NOT part of the key. Shared and cached requests reuse the result of the first call,
  * //    so give requests with different parsers / processors different keys.
@@ -234,6 +238,7 @@ export class HttpError<TData = unknown> extends Error {
   }
 }
 
+/** Rejection reason of a request that exceeded its `timeout`. */
 export class TimeoutError extends Error {
   constructor(message = "TimeoutError: Request timed out") {
     super(message);
@@ -241,6 +246,7 @@ export class TimeoutError extends Error {
   }
 }
 
+/** Rejection reason of a `concurrency: "ignore"` call made while the same request is pending. */
 export class IgnoredError extends Error {
   constructor(
     message = "IgnoredError: Request ignored because the same request is pending",
@@ -256,6 +262,7 @@ export class IgnoredError extends Error {
  * Core HTTP client factory.
  * Arguments: optional list of HTTP methods to create shorthands for, then optional config.
  * Pipeline: fetch → parser → client processor → request processor.
+ * With `cacheRequest` the result of the whole pipeline is cached, not the Response.
  * `fallback` handles any failure except aborting.
  *
  * @example

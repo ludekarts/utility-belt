@@ -1,11 +1,14 @@
 /**
  *
- * Hyphenate given value while ensure to remove Polish diacritics.
+ * Make a slug: lower case, Polish diacritics replaced.
+ * Spaces, "-" and "_" become `connector`; runs are merged and there is none at the start or end.
+ * Every other non ASCII-alphanumeric character is removed.
  *
  * @example
  *
  * hyphenate("Łódź na tafli jeziora!") // => "lodz-na-tafli-jeziora"
  * hyphenate("Łódź na tafli jeziora!", "_") // => "lodz_na_tafli_jeziora"
+ * hyphenate("_Foo-bar my_file_") // => "foo-bar-my-file"
  *
  */
 
@@ -21,18 +24,21 @@ export function hyphenate(value: string, connector: string = "-") {
     ż: "z",
     ź: "z",
     " ": "-",
+    _: "-",
   };
   return value
     .trim()
     .toLowerCase()
-    .replace(/[\Wąćęłńóśżź_ ]/g, (match: string) => dict[match] || "")
-    .split(/-+/)
+    .replace(/[^a-z0-9-]/g, (match: string) => dict[match] || "")
+    .split("-")
+    .filter(Boolean)
     .join(connector);
 }
 
 /**
  *
- * Check if given value is an object.
+ * Check if given value is an object: true also for `Date`, `Map` and class instances,
+ * false for arrays, functions and `null`.
  *
  * @example
  *
@@ -55,12 +61,12 @@ export function isObject(object: any) {
 
 /**
  *
- * Check if given value is a promise.
+ * Check if given value is a promise: an object with both `then` and `catch` methods.
  *
  * @example
  *
  * isPromise(Promise.resolve()) // => true
- * isPromise({ then: () => {} }) // => true
+ * isPromise({ then: () => {} }) // => false
  * isPromise({}) // => false
  *
  */
@@ -75,7 +81,7 @@ export function isPromise(value: any) {
 
 /**
  *
- * Check if piont [x,y] is in polygon [[x,y],...]
+ * Check if point [x,y] is in polygon [[x,y],...]
  *
  * @example
  *
@@ -99,6 +105,12 @@ export function inPolygon(
   return inside;
 }
 
+type plPluralsSettings = {
+  one?: string;
+  few?: string;
+  many?: string;
+};
+
 /**
  *  Allow to pick proper word case (for Polish language) based on passed numerical value.
  *
@@ -116,13 +128,6 @@ export function inPolygon(
  * getCase(5) // => "produktów"
  *
  */
-
-type plPluralsSettings = {
-  one?: string;
-  few?: string;
-  many?: string;
-};
-
 export function plPlurals(settings: plPluralsSettings = {}) {
   const manyCases = [11, 12, 13, 14];
   const moduloCases = [2, 3, 4];
@@ -151,13 +156,13 @@ export function getRandomNumber(min: number, max: number) {
 
 /**
  * Generates unique IDs
- * -> UUID-4 (xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx)
- * -> or short (8-chars).
+ * -> UUID-4 (xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx), requires `crypto.randomUUID` (secure context),
+ * -> or short random string (variable length, not guaranteed to be unique).
  *
  * @example
  *
  * uid() // => "f47ac10b-58cc-4372-a567-0e02b2c3d479"
- * uid("--short") // => "3d1f4b2a"
+ * uid("--short") // => "kq3f9a1x"
  *
  */
 export function uid(config = "") {

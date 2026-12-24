@@ -11,15 +11,42 @@ type LoggerEvent = {
 };
 
 type PubSubAPI = {
-  on(n: string, e: string, o: ObserverCallback): PubSubAPI;
-  off(n: string, e: string, o: ObserverCallback): PubSubAPI;
-  emit(n: string, e: string, p: any): PubSubAPI;
+  on(event: string, observer: ObserverCallback): PubSubAPI;
+  on(namespace: string, event: string, observer: ObserverCallback): PubSubAPI;
+  off(event: string, observer: ObserverCallback): PubSubAPI;
+  off(namespace: string, event: string, observer: ObserverCallback): PubSubAPI;
+  emit(event: string, payload?: any): PubSubAPI;
+  emit(namespace: string, event: string, payload: any): PubSubAPI;
   __namespace(
     namespace: string,
     options?: { remove: boolean }
   ): Map<string, PubSubNamespace> | PubSubNamespace | undefined;
 };
 
+/**
+ * Creates an event bus. `on`, `off` and `emit` can be chained and take an optional
+ * namespace as the first argument (default "/"). Events stay inside their namespace.
+ *
+ * - Callbacks get `(payload, eventName)` and are called synchronously.
+ * - The "*" event subscribes to every event of the namespace.
+ * - `off` needs the same namespace, event and function reference.
+ * - In a custom namespace `emit` needs a payload, `emit("ns", "event")` means
+ *   event "ns" in the default namespace.
+ *
+ * @param logger Optional callback receiving debug information.
+ *
+ * @example
+ *
+ * const bus = PubSub();
+ * const onCreated = (user: User) => console.log(user);
+ *
+ * bus.on("created", onCreated); // Default namespace.
+ * bus.emit("created", user);
+ * bus.off("created", onCreated);
+ *
+ * bus.on("users", "*", (payload, eventName) => {}); // Custom namespace.
+ * bus.emit("users", "removed", user);
+ */
 export function PubSub(logger?: (event: LoggerEvent) => void) {
   const namespaces = new Map<string, PubSubNamespace>();
 
@@ -30,7 +57,7 @@ export function PubSub(logger?: (event: LoggerEvent) => void) {
   });
 
   const API: PubSubAPI = {
-    on(n: string, e: string, o: ObserverCallback) {
+    on(n: any, e: any, o?: any) {
       const { namespace, event, observer } = getParams(n, e, o);
 
       if (!namespaces.has(namespace)) {
@@ -63,7 +90,7 @@ export function PubSub(logger?: (event: LoggerEvent) => void) {
       return API;
     },
 
-    off(n: string, e: string, o: ObserverCallback) {
+    off(n: any, e: any, o?: any) {
       const { namespace, event, observer } = getParams(n, e, o);
 
       const currentNamespace = namespaces.get(namespace);
@@ -94,7 +121,7 @@ export function PubSub(logger?: (event: LoggerEvent) => void) {
       return API;
     },
 
-    emit(n: string, e: string, p: any) {
+    emit(n: any, e?: any, p?: any) {
       const { namespace, event, payload } = getPublishParams(n, e, p);
 
       if (namespaces.has(namespace)) {

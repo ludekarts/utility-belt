@@ -1,7 +1,18 @@
+type Action = {
+  event: Event;
+  action: string;
+  dataset: DOMStringMap;
+};
+
+type ActionCallback = (action: Action) => void;
+
 /**
  *
- * Creates action handler that reacts to "data-utb-action" attibute.
- * It calls proper callback fn according to the action name.
+ * Creates a delegated event handler that reacts to the "data-utb-action" attribute.
+ * It calls the callback registered for the action name.
+ * Only `event.target` itself is checked: a click on a child of the action element
+ * is ignored (give the children `pointer-events: none`).
+ * `addAction` throws on a duplicated name. Call `done` last to get the handler.
  *
  * @example
  *
@@ -16,15 +27,6 @@
  *  .done(({action, event, dataset}) => {});                      // Callback runs on each interaction with matching selector.
  *
  */
-
-type Action = {
-  event: Event;
-  action: string;
-  dataset: DOMStringMap;
-};
-
-type ActionCallback = (action: Action) => void;
-
 export function catchAction() {
   const selector = "*[data-utb-action]";
   let actions = new Map();
@@ -45,7 +47,7 @@ export function catchAction() {
       return api;
     },
 
-    done(doneCallback: ActionCallback) {
+    done(doneCallback?: ActionCallback) {
       return (event: MouseEvent) => {
         const target = event.target as HTMLElement;
 

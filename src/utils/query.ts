@@ -1,17 +1,17 @@
 /**
  * Get query parameters from a relative or absolute URL.
+ * The names come first and the URL is the LAST argument.
  *
  * Requested values are returned in the same order as their requested names.
- * A plain name returns its first value when a key is duplicated; append `[]` to
- * the name to return every value in URL order. A trailing `#fragment` is ignored.
+ * A plain name returns its first value when a key is duplicated (`undefined` when missing);
+ * append `[]` to the name to return every value in URL order. A trailing `#fragment` is ignored.
+ * A URL without `?` gives an empty array.
  *
  * @example
  *
- * const [id, filter] = getQueryParams("id", "filter", "https://example.com?id=123&user=admin&filter=age&filter=address");
- * console.log(id, filter); // 123, "age"
- *
- * const [id, filter] = getQueryParams("id", "filter[]", "https://example.com?id=123&user=admin&filter=age&filter=address");
- * console.log(id, filter); // 123, ["age", "addres"]
+ * const url = "https://example.com?id=123&filter=age&filter=address";
+ * getQueryParams("id", "filter", url); // ["123", "age"]
+ * getQueryParams("id", "filter[]", url); // ["123", ["age", "address"]]
  *
  */
 export function getQueryParams(
@@ -41,8 +41,11 @@ export function getQueryParams(
   });
 }
 
+type QueryParamValue = string | string[] | undefined;
+type QueryParam = string | Record<string, QueryParamValue>;
+
 /**
- * Update query parameters in a relative or absolute URL.
+ * Update query parameters in a relative or absolute URL. Returns the new URL.
  *
  * Existing keys retain their order when updated. Array values replace all
  * existing values and are appended in array order. A value of `undefined`
@@ -61,10 +64,6 @@ export function getQueryParams(
  * console.log(multiQuery); // "https://example.com?id=456&user=guest&filter=age&filter=address"
  *
  */
-
-type QueryParamValue = string | string[] | undefined;
-type QueryParam = string | Record<string, QueryParamValue>;
-
 export function updateQueryParams(
   query: string,
   name: QueryParam,
@@ -117,8 +116,9 @@ function updateParam(
 /**
  * Parse CLI parameters.
  *
- * A flag followed by a value returns that value, a flag without one returns
- * `true` and a missing flag returns `undefined`. `params` is not modified.
+ * A flag followed by a value returns that value (always a string), a flag without one
+ * returns `true` and a missing flag returns `undefined`. `params` is not modified.
+ * The next item counts as a value unless it is one of the requested `flags`.
  *
  * @param params - Array of CLI parameters (typically `process.argv.slice(2)`).
  * @param flags - List of flags to parse from the CLI parameters.
@@ -128,11 +128,10 @@ function updateParam(
  *
  * import { parseCliParams } from "@ludekarts/utility-belt";
  *
- * $ node my_script.js -a 1 -b -d
- *
+ * // $ node my_script.js -a 1 -b -d
  * const [a, b, c, d] = parseCliParams(process.argv.slice(2), "-a", "-b", "-c", "-d");
  *
- * console.log(a, b, c, d); // 1 true undefined true
+ * console.log(a, b, c, d); // "1" true undefined true
  *
  */
 

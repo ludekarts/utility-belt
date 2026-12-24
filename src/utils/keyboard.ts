@@ -1,37 +1,3 @@
-/**
- * Creates handlers for keyboard events. It recognizes keyboard key by "event.code" value.
- * So for example pressing "Z" key should be setup by useing "KeyZ" string as a key.
- *
- * @example
- *
- * document.querySelector("input").onkeydown = keyboard(onlyMyInput)
- *   .key("Ctrl+Z", customUndo, true)                        // String notation.
- *   .key({ key: "Z", shift: true, ctrl: true }, clearInput) // Object notation.
- *   .done();
- *
- * function onlyMyInput(event) {
- *  return evnet.target.id = "my-input";
- * }
- *
- * function customUndo(event) {
- *  event.preventDefault();
- *  ...
- * }
- *
- * function clearInput(event) {
- *  event.preventDefault();
- *  event.target.value = "";
- * }
- *
- * NOTE:
- *
- * Key signature: Key+Shift+Ctrl+Alt e.g.:
- *    Enter key          --> "Enter"
- *    Enter + Shift key  --> "Enter+Shift"
- *    Special key + key  --> "Shift+Ctrl+W" === "Shift+Ctrl+KeyW" === "W+Shift+Ctrl"
- *
- */
-
 type KeyConfig =
   | string
   | {
@@ -42,6 +8,23 @@ type KeyConfig =
       meta?: boolean;
     };
 
+/**
+ * Creates a handler for keyboard events. Keys are matched by "event.code".
+ * Single letters and digits are converted ("z" -> "KeyZ", "1" -> "Digit1"),
+ * other keys need their code name: "Enter", "Escape", "ArrowUp", "Slash".
+ * Modifiers ("Shift", "Ctrl", "Alt", "Meta") must match exactly, in any order.
+ *
+ * `filterFn` returning false skips the event. The optional `done` callback runs
+ * on every event that passes the filter, matched or not.
+ *
+ * @example
+ *
+ * input.onkeydown = keyboard((event) => !event.repeat)
+ *   .key("Ctrl+Z", undo, true) // String notation, `true` calls preventDefault.
+ *   .key({ key: "Z", shift: true, ctrl: true }, redo) // Object notation.
+ *   .done();
+ *
+ */
 export function keyboard(filterFn?: (event: KeyboardEvent) => boolean) {
   let keyCombos = new Map();
 
@@ -64,7 +47,7 @@ export function keyboard(filterFn?: (event: KeyboardEvent) => boolean) {
       return api;
     },
 
-    done(defaultCallback: (event: KeyboardEvent) => void) {
+    done(defaultCallback?: (event: KeyboardEvent) => void) {
       return (event: KeyboardEvent) => {
         const keyHash = parseConfig({
           key: event.code,
@@ -90,6 +73,14 @@ export function keyboard(filterFn?: (event: KeyboardEvent) => boolean) {
   return api;
 }
 
+/**
+ * Turns a key config into the identifier used by `keyboard`.
+ *
+ * @example
+ *
+ * parseConfig("Ctrl+z"); // "KeyZ+Ctrl"
+ * parseConfig({ key: "Enter", shift: true }); // "Enter+Shift"
+ */
 export function parseConfig(config: KeyConfig): string {
   let keyHash;
 

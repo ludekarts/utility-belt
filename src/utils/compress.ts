@@ -1,6 +1,11 @@
 /**
- * Compress a JSON value into a Base64 string.
+ * Compress a JSON value into a Base64 (gzip) string.
  * Requires `Blob`, `CompressionStream`, `Response`, and `btoa` support.
+ *
+ * @example
+ *
+ * const packed = await compressJson({ items: [1, 2, 3] });
+ * const data = await decompressJson(packed); // { items: [1, 2, 3] }
  */
 export async function compressJson(json: any) {
   requireCapabilities(["Blob", "CompressionStream", "Response", "btoa"]);
@@ -22,8 +27,12 @@ export async function compressJson(json: any) {
 }
 
 /**
- * Decompress a Base64 JSON string.
+ * Decompress a string created by `compressJson`.
  * Requires `Blob`, `DecompressionStream`, `Response`, and `atob` support.
+ *
+ * @example
+ *
+ * const data = await decompressJson(packed);
  */
 export async function decompressJson(compressedJson: string) {
   requireCapabilities(["Blob", "DecompressionStream", "Response", "atob"]);

@@ -34,6 +34,21 @@ async function inputMessage(question: string, defaultValue?: string) {
   });
 }
 
+/**
+ * Colored console output and a simple prompt for CLI scripts.
+ *
+ * @example
+ *
+ * import { message } from "@ludekarts/utility-belt/node";
+ *
+ * message.info("Building...");    // cyan
+ * message.success("Done");        // green
+ * message.warning("Deprecated");  // yellow
+ * message.error("Failed");        // red (writes to stdout)
+ *
+ * // Resolves with the answer, or the default value (or "") on an empty answer.
+ * const name = await message.input("Project name?", "my-app");
+ */
 export const message = {
   info: infoMessage,
   error: errorMessage,

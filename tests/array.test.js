@@ -42,6 +42,18 @@ describe("Array tests", () => {
     expect(subarray.length).eql(2);
   });
 
+  it("Should reject an invalid random subarray size", () => {
+    const { getRandomSubarray } = UtilityBelt;
+
+    expect(getRandomSubarray([1, 2], 0)).to.eql([]);
+    expect(getRandomSubarray([1, 2], 2)).to.have.length(2);
+    [3, -1, 1.5].forEach((size) =>
+      expect(() => getRandomSubarray([1, 2], size)).to.throw(
+        "GetRandomSubarrayError",
+      ),
+    );
+  });
+
   it("Should reduce array", () => {
     const array = [1, 2, 3, 4, 5];
     const reduced = UtilityBelt.reduce(array, (acc, val) => acc + val, 0);
@@ -109,11 +121,9 @@ describe("Array tests", () => {
     const array1 = [1, 2, 3];
     const array2 = [4, 5, 6];
     const zipped = UtilityBelt.zipArray(array1, array2);
-    expect(zipped).eql([
-      [1, 4],
-      [2, 5],
-      [3, 6],
-    ]);
+    expect(zipped).eql([1, 4, 2, 5, 3, 6]);
+    // Only one level is flattened.
+    expect(UtilityBelt.zipArray([[1]], [[2]])).eql([[1], [2]]);
   });
 
   it("Should get unique array", () => {

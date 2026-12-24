@@ -1,9 +1,11 @@
 /**
- * Debounce callback fn.
+ * Runs `callback` once, `delay` ms after the last call, with the last arguments.
+ * The result of `callback` is not returned. There is no cancel method.
  *
  * @example
  *
- * const debouncedFn = debounce(() => console.log("Hello"), 1000);
+ * const search = debounce((query: string) => console.log(query), 300);
+ * input.oninput = () => search(input.value);
  */
 export function debounce<T extends (...args: any[]) => void>(
   callback: T,
@@ -17,11 +19,12 @@ export function debounce<T extends (...args: any[]) => void>(
 }
 
 /**
- * Call callback function if it is called within delta time range.
+ * Runs `callback` only on a second call made within `delta` ms of the first one
+ * (double click / double key press). The first call alone does nothing.
  *
  * @example
  *
- * const rapidCallback = triggerIfRapid(() => console.log("Rapid call!"), 500);
+ * button.onclick = triggerIfRapid(() => console.log("Double click!"), 500);
  */
 export function triggerIfRapid<T extends (...args: any[]) => void>(
   callback: T,
@@ -40,10 +43,12 @@ export function triggerIfRapid<T extends (...args: any[]) => void>(
 }
 
 /**
- * Call callback function on firt call & wait for given amount of time, to call it again.
+ * Runs `callback` immediately, then ignores further calls for `wait` ms.
+ * Ignored calls are dropped, not run later.
  *
  * @example
- * const throttledFn = throttle(() => console.log("Throttled call!"), 1000);
+ *
+ * window.onscroll = throttle(() => console.log(window.scrollY), 200);
  */
 
 export function throttle<T extends (...args: any[]) => void>(

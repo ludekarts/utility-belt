@@ -24,6 +24,10 @@ type Primitive = string | number | boolean | bigint;
  * - `null` gives an empty value (`key=`), `undefined` values and empty arrays are skipped.
  * Keys and values are URI-encoded (brackets are kept as they are).
  * @param params The object to convert
+ *
+ * @example
+ *
+ * objectToUrlString({ page: 2, tags: ["x", "y"] }); // "page=2&tags=x&tags=y"
  */
 export function objectToUrlString(params: object): string {
   if (!isPlainContainer(params) || Array.isArray(params)) {
@@ -77,6 +81,11 @@ function collectPairs(pairs: string[], path: string, value: unknown) {
  * - nested objects are appended as JSON strings,
  * - `null` gives an empty value, `undefined` values are skipped.
  * @param body The object to convert
+ *
+ * @example
+ *
+ * const formData = objectToDataForm({ title: "Report", files: [fileA, fileB] });
+ * post("/upload", { body: formData });
  */
 export function objectToDataForm(body: object): FormData {
   if (!isPlainContainer(body) || Array.isArray(body)) {

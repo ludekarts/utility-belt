@@ -45,7 +45,8 @@ export default [
         description: "Return randomly selected items from an array.",
         signature: "getRandomSubarray(array, size)",
         example: 'getRandomSubarray(["a", "b", "c", "d"], 2);',
-        options: "size controls how many random items are returned.",
+        options:
+          "size controls how many random items are returned (0 to the array length, otherwise it throws).",
       },
       {
         name: "reduce",
@@ -113,10 +114,10 @@ export default [
       },
       {
         name: "zipArray",
-        description: "Pair items from two arrays by index.",
+        description: "Interleave items from two arrays into one flat array.",
         signature: "zipArray(arrayA, arrayB)",
-        example: 'zipArray([1, 2], ["a", "b"]); // [[1, "a"], [2, "b"]]',
-        options: "Pairs up to the shortest array.",
+        example: 'zipArray([1, 2], ["a", "b"]); // [1, "a", 2, "b"]',
+        options: "arrayA decides how many pairs are taken.",
       },
       {
         name: "uniqueArray",
@@ -186,8 +187,35 @@ export default [
         description:
           "Traverse a directory synchronously and collect matching paths.",
         signature: "crawler(dir, processing?, verbose?)",
-        example:
-          'const { results } = crawler("./src", (path, entry) =>\n  entry.isFile() && path.endsWith(".ts") ? path : false\n);',
+        example: `// List every file below the current directory.
+const { results } = crawler(".");
+
+// Exclude node_modules from traversal.
+const { results } = crawler(".", (fullPath, entry) =>
+  entry.isDirectory() && entry.name === "node_modules" ? false : fullPath,
+);
+
+// Record every encountered path, including directories.
+const paths: string[] = [];
+crawler(".", (fullPath) => {
+  paths.push(fullPath);
+  return fullPath;
+});
+
+// List files from only the current directory.
+const { results: files } = crawler(".", (fullPath, entry) =>
+  entry.isDirectory() ? false : fullPath,
+);
+
+// Stop after encountering a particular file.
+const { results, stopped } = crawler(".", (fullPath) =>
+  fullPath.endsWith("package.json") ? crawler.break : fullPath,
+);
+
+// Collect only .ts files (directories must be returned to descend into them).
+const { results } = crawler("./src", (fullPath, entry) =>
+  entry.isDirectory() || fullPath.endsWith(".ts") ? fullPath : false,
+);`,
         options:
           "processing receives fullPath and fs.Dirent; return a string to include or descend. verbose defaults to false; use crawler.break to stop.",
       },

@@ -1,29 +1,21 @@
+export type Transformer = (key: string | null, value: unknown) => unknown;
+
 /**
- * This utility traverses plain objects and arrays and applies @transformer to each value.
+ * Returns a transformed copy of plain objects and arrays. @transformer is called for
+ * every value, children first, including the objects and arrays themselves.
+ * `key` is `null` for the root and for array items.
+ * Return `undefined` to keep the value (for primitives `null` also keeps it).
+ * Object properties with `undefined` values are left out of the result.
  * Dates, collections, and class instances are treated as leaf values and are not cloned.
- * If @transformer returns "undefined", the value is not changed.
  *
  * @example
  *
- * const source = {
- *  one: {
- *    one_1: [1, 2, 3, { deep: "deep_value" }],
- *    one_2: "one_2_value",
- *  },
- *  two: 2,
- *  three: "3",
- *  four: () => {},
- * };
+ * const source = { user: { name: " John ", tags: [" a "] }, age: 2 };
  *
- * console.log(
- *  transformObject(source, (key, value) => {
- *    if (key === "deep") return value + "_updated_by_👾";  // Override "deep" key with new value.
- *  })
- * );
+ * transformObject(source, (key, value) =>
+ *   typeof value === "string" ? value.trim() : undefined,
+ * ); // { user: { name: "John", tags: ["a"] }, age: 2 }
  */
-
-export type Transformer = (key: string | null, value: unknown) => unknown;
-
 export function transformObject<T>(input: T, transformer: Transformer): T {
   return traverseUnique(input, transformer, new WeakSet()) as T;
 }

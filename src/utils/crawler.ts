@@ -1,43 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-/*
-  Walks a directory recursively and collects file paths.
-
-  USAGE:
-  import { crawler } from "@ludekarts/utility-belt";
-
-  The processing callback receives each full path and its fs.Dirent entry:
-  - Return a string to include a file or descend into a directory.
-  - Return a non-string value to skip a file or avoid descending into a directory.
-  - Return crawler.break to stop traversal; the result's stopped property will be true.
-
-  EXAMPLE 1: List every file below the current directory.
-  const { results } = crawler(".");
-
-  EXAMPLE 2: Exclude node_modules from traversal.
-  const { results } = crawler(".", (fullPath, entry) =>
-    entry.isDirectory() && entry.name === "node_modules" ? false : fullPath,
-  );
-
-  EXAMPLE 3: Record every encountered path, including directories.
-  const paths: string[] = [];
-  crawler(".", (fullPath) => {
-    paths.push(fullPath);
-    return fullPath;
-  });
-
-  EXAMPLE 4: List files from only the current directory.
-  const { results: files } = crawler(".", (fullPath, entry) =>
-    entry.isDirectory() ? false : fullPath,
-  );
-
-  EXAMPLE 5: Stop after encountering a particular file.
-  const { results, stopped } = crawler(".", (fullPath) =>
-    fullPath.endsWith("package.json") ? crawler.break : fullPath,
-  );
-*/
-
 // Unambiguous stop-signal — won't collide with a real file/directory path.
 const CRAWLER_BREAK = Symbol("crawler:break");
 
@@ -55,6 +18,33 @@ interface Crawler {
 
 const defaultProcessing: Processing = (fullPath) => fullPath;
 
+/**
+ * Walks a directory recursively (synchronously) and returns `{ results, stopped }`,
+ * where `results` are file paths prefixed with `directory`.
+ * Unreadable directories are skipped, set `verbose` to log them.
+ *
+ * `processing` gets the path and `fs.Dirent` of every entry:
+ * - return a string to include a file (the returned string) or descend into a directory,
+ * - return a non-string value to skip a file or avoid descending into a directory.
+ * - return `crawler.break` to stop, `stopped` is then `true`.
+ *
+ * @example
+ *
+ * import { crawler } from "@ludekarts/utility-belt/node";
+ *
+ * // All files.
+ * const { results } = crawler("./src");
+ *
+ * // Skip node_modules.
+ * crawler(".", (fullPath, entry) =>
+ *   entry.isDirectory() && entry.name === "node_modules" ? false : fullPath,
+ * );
+ *
+ * // Stop on the first match.
+ * const { stopped } = crawler(".", (fullPath) =>
+ *   fullPath.endsWith("package.json") ? crawler.break : fullPath,
+ * );
+ */
 export const crawler: Crawler = (
   directory,
   processing = defaultProcessing,

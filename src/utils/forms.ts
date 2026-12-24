@@ -148,48 +148,29 @@ export function getFormFields<R extends FormFields = FormFields>(
 }
 
 /**
- * This is an imperative way to update a form. When providing a @source object all form's inputs that names matches
- * fields in @source will be translated into the inputs "value".
+ * Imperatively set form values. Accepts a form element or a selector.
+ * Keys of @source are input names, inputs missing from @source are left unchanged.
  *
+ * - text inputs, textarea, select: the value is assigned, `null` clears it,
+ * - radios and checkboxes: the value checks the matching input, "value" attributes are not changed,
+ * - a boolean checks or unchecks a checkbox,
+ * - `{ value, checked }` checks or unchecks the input with that value (on a single checkbox it also sets "value"),
+ * - arrays select several checkboxes or `<select multiple>` options, `[]` clears them;
+ *   other inputs sharing a name receive the items in DOM order,
+ * - file inputs can only be cleared.
+ *
+ * To write the output of getFormFields back, read it with `includeCheckboxState: true`
+ * (by default it lists unchecked checkboxes too, which would check them).
  *
  * @example
  *
- *💡HINT:
- * If you want to update other properties on the input e.g. "checked" field then use object notation
- * instead a plain value like so:
- *
  * updateForm("#form", {
  *   name: "Rex",
- *   active: {
- *     checked: true,
- *     value: "🦖"
- *   }
+ *   mood: "good",                              // Radio group.
+ *   active: true,                              // Checkbox.
+ *   tags: ["a", "b"],                          // Checkbox group or <select multiple>.
+ *   extra: { value: "🦖", checked: false },    // One checkbox of a group.
  * });
- *
- * 💡HINT:
- *  For radio buttons and checkboxes the value selects the matching input.
- *  Their "value" attributes are not changed e.g.:
- *
- *  <form id="form">
- *    <input type="radio" name="mood" value="bad">
- *    <input type="radio" name="mood" value="neutral" checked>
- *    <input type="radio" name="mood" value="good">
- *  </form>
- *
- *  . . .
- *
- * updateForm("#form", { mood: "good" });
- *
- *  A boolean checks or unchecks a checkbox: { active: true }.
- *  Use object notation to check or uncheck one checkbox of a group and keep
- *  the others: { element: { value: "🔥", checked: false } }.
- *  On a single checkbox object notation also sets its "value".
- *
- * 💡HINT:
- *  Arrays select several checkboxes or <select multiple> options: { element: ["🔥", "💧"] }.
- *  The output of getFormFields with "includeCheckboxState" or "onlySelectedCheckboxes"
- *  can be passed back. Note that by default it lists unchecked checkboxes too.
- *  Other inputs sharing a name receive the array items in DOM order.
  *
  **/
 export function updateForm(

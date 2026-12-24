@@ -1,6 +1,15 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+/**
+ * Read a text file synchronously. Relative paths are resolved from the current working directory.
+ * Default encoding: "utf8".
+ *
+ * @example
+ *
+ * import { readFile } from "@ludekarts/utility-belt/node";
+ * const text = readFile("./notes.txt");
+ */
 export function readFile(
   filePath: string,
   options: { encoding?: BufferEncoding } = {},
@@ -12,6 +21,15 @@ export function readFile(
   return fs.readFileSync(absolutePath, { encoding });
 }
 
+/**
+ * Write a string to a file synchronously, creating missing directories.
+ * The content is trimmed. The file is overwritten, with `override: false` the content is APPENDED.
+ *
+ * @example
+ *
+ * saveFile("./out/log.txt", "First run");
+ * saveFile("./out/log.txt", "\nNext run", { override: false }); // Appends (trimmed content!).
+ */
 export function saveFile(
   filePath: string,
   content: string,
@@ -35,6 +53,14 @@ export function saveFile(
   });
 }
 
+/**
+ * Save a value as a JSON file (see `saveFile`). Do not use `override: false`,
+ * appending produces invalid JSON.
+ *
+ * @example
+ *
+ * saveJson("./out/report.json", { ok: true }, { prettyprint: true });
+ */
 export function saveJson(
   filePath: string,
   content: unknown,
@@ -48,6 +74,13 @@ export function saveJson(
   );
 }
 
+/**
+ * Read and parse a JSON file synchronously. Returns `any`, throws on a missing file or invalid JSON.
+ *
+ * @example
+ *
+ * const config = readJson("./config.json");
+ */
 export function readJson(
   filePath: string,
   options: { encoding?: BufferEncoding } = {},

@@ -1,6 +1,6 @@
 import "../dist/utility-belt.umd.js";
 
-const { fragment, copyAttrs, moveNodes } = UtilityBelt;
+const { fragment, copyAttrs, moveNodes, getNodesPath } = UtilityBelt;
 
 describe("DOM helper boundaries", () => {
   it("returns a single element or a fragment for trusted markup", () => {
@@ -19,6 +19,25 @@ describe("DOM helper boundaries", () => {
     expect(wrapped.children).to.have.length(2);
     expect(() => fragment("<p>One</p>", null)).to.throw(
       "FragmentError: domWrapper must be a string or undefined",
+    );
+  });
+
+  it("returns a fragment when there is text next to a single element", () => {
+    const mixed = fragment("text <b>bold</b>");
+    const padded = fragment("\n  <!-- note -->\n  <p>One</p>\n");
+
+    expect(mixed).to.be.instanceOf(DocumentFragment);
+    expect(mixed.textContent).to.equal("text bold");
+    expect(padded.tagName).to.equal("P");
+  });
+
+  it("collects the path to a matching ancestor and throws without one", () => {
+    const root = fragment(`<section class="stop"><ul><li></li></ul></section>`);
+    const item = root.querySelector("li");
+
+    expect(getNodesPath(".stop")(item)).to.eql([item, root.firstChild]);
+    expect(() => getNodesPath(".missing")(item)).to.throw(
+      'no ancestor matches ".missing"',
     );
   });
 

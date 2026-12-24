@@ -1,5 +1,6 @@
 /**
  * Transform array of objects in to JS object, stores each entry under the key pulled from the object.
+ * For repeated keys the last entry wins.
  *
  * @example
  *
@@ -11,8 +12,8 @@
 export function arrayToObject(
   array: Array<{ [key: string]: any }>,
   key: string,
-) {
-  return array.reduce((result, object) => {
+): Record<string, any> {
+  return array.reduce<Record<string, any>>((result, object) => {
     result[object[key]] = object;
     return result;
   }, {});
@@ -42,7 +43,8 @@ export function chunkArray<T>(array: T[], size: number) {
 }
 
 /**
- * Compare two arrays, and returns comparation object.
+ * Compare two arrays. `added` holds items found only in the second array,
+ * `removed` items found only in the first one. Objects are compared by reference.
  *
  * @example
  *
@@ -60,6 +62,7 @@ export function compareArrays(arrayA: any[], arrayB: any[]) {
 
 /**
  * Get random subarray from full array by given size. Returns new array.
+ * Throws when `size` is not an integer from 0 to the array length.
  *
  * @example
  *
@@ -69,6 +72,12 @@ export function compareArrays(arrayA: any[], arrayB: any[]) {
  */
 
 export function getRandomSubarray<T>(array: T[], size: number) {
+  if (!Number.isInteger(size) || size < 0 || size > array.length) {
+    throw new Error(
+      "GetRandomSubarrayError: size must be an integer from 0 to the array length",
+    );
+  }
+
   const shuffled = array.slice(0);
   let i = array.length;
   const min = i - size;
@@ -89,7 +98,7 @@ export function getRandomSubarray<T>(array: T[], size: number) {
  * @example
  *
  * const myArray = [1, 2, 3, 4, 5];
- * reduce(myArray, (acc, item, index, isLast) => acc += item); // 15
+ * reduce(myArray, (acc, item, index, isLast) => acc + item, 0); // 15
  *
  */
 
@@ -174,7 +183,8 @@ export function removeByIndex<T>(array: T[], index: number) {
 }
 
 /**
- * Remove array item by it's reference. Returns new array.
+ * Remove array item by it's reference (first occurrence). Returns new array,
+ * or the given array itself when the item is not found.
  *
  * @example
  *
@@ -227,7 +237,7 @@ export function swapOrder<T>(array: T[], fromIndex: number, toIndex: number) {
  * @example
  *
  * const myArray = [1, 2, 3, 4, 5];
- * insertAtIndex(myArray, 0, 3); // [4, 2, 3, 1, 5]
+ * swapItems(myArray, 0, 3); // [4, 2, 3, 1, 5]
  *
  */
 
@@ -256,19 +266,20 @@ export function insertAtIndex<T>(array: T[], index: number, item: T) {
 }
 
 /**
- * Combines two arrays into single array of value pairs where each pair is positioned
- * (indexed) same as in orginal array.
+ * Interleaves two arrays into one flat array: [a0, b0, a1, b1, ...]. Returns new array.
+ * The length of the first array decides how many pairs are taken: extra items of the
+ * second one are ignored, missing ones are `undefined`.
  *
  * @example
  *
- * const arrayA = [1, 2, 3, 4, 5];
- * const arrayB = ['a', 'b', 'c', 'd', 'e'];
- * zipArray(arrayA, arrayB); // [1, 'a', 2, 'b', 3, 'c', 4, 'd', 5, 'e']
+ * const arrayA = [1, 2, 3];
+ * const arrayB = ['a', 'b', 'c'];
+ * zipArray(arrayA, arrayB); // [1, 'a', 2, 'b', 3, 'c']
  *
  */
 
-export function zipArray<A, B>(arrayA: A[], arrayB: B[]): Array<[A, B]> {
-  return arrayA.map((element, index) => [element, arrayB[index]]);
+export function zipArray<A, B>(arrayA: A[], arrayB: B[]): Array<A | B> {
+  return arrayA.flatMap((element, index) => [element, arrayB[index]]);
 }
 
 /**

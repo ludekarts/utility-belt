@@ -1,5 +1,9 @@
 /**
- * Allows for copying text to clipboard.
+ * Legacy helper copying text to clipboard with `document.execCommand`.
+ * It returns `value` even when the browser refuses to copy (`undefined` only when
+ * an exception is thrown), so the result does not confirm success.
+ * When you need that, use `navigator.clipboard.writeText`.
+ * `rootElement` is where the hidden textarea is added on first use (default `body`).
  *
  * @example
  * copyToClipboard("Hello, World!", document.querySelector("#someElement"));
