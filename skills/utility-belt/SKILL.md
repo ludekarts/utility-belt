@@ -9,11 +9,11 @@ description: How to use the @ludekarts/utility-belt JavaScript library (fetch cl
 
 ```ts
 import { createClient, debounce } from "@ludekarts/utility-belt"; // browser utilities
-import { readJson, crawler, message } from "@ludekarts/utility-belt/node"; // Node only
+import { readJson, crawler, message, parseCliParams } from "@ludekarts/utility-belt/node"; // Node only
 ```
 
 - Use named imports. There is no default export.
-- `readFile`, `saveFile`, `readJson`, `saveJson`, `crawler` and `message` exist only in `/node`.
+- `readFile`, `saveFile`, `readJson`, `saveJson`, `crawler`, `message` and `parseCliParams` exist only in `/node`.
 - DOM, form and clipboard helpers need a browser `document`.
 
 ## How to work with this library
@@ -97,7 +97,6 @@ api.clearCache("user-names");
 - `objectToDataForm(object)` → `FormData`. Arrays repeat the field, nested objects become JSON strings, `File`/`Blob` are kept.
 - `getQueryParams(...names, url)` → values in the order of names; **the URL is last**. `"tag"` gives the first value, `"tag[]"` all of them. A URL without `?` gives `[]`.
 - `updateQueryParams(url, name, value?)` or `updateQueryParams(url, { name: value })` → new URL. Values are strings or string arrays; `undefined` removes the key.
-- `parseCliParams(process.argv.slice(2), "-a", "-b")` → per flag: the next item (string), `true` without a value, `undefined` when missing.
 
 ```ts
 const [id, tags] = getQueryParams("id", "tag[]", url);
@@ -209,6 +208,7 @@ Relative paths start at the working directory.
 - `saveJson(path, value, { prettyprint? })`. Do not pass `override: false`.
 - `crawler(dir, processing?, verbose?)` → `{ results, stopped }`, files only. `processing(fullPath, dirent)` returns a path string to include or descend, anything else to skip, `crawler.break` to stop.
 - `message.info | success | warning | error(text)` colored output; `await message.input(question, default?)` → string.
+- `parseCliParams(process.argv.slice(2), "-a", "-b")` → per flag: the next item (string), `true` without a value, `undefined` when missing. A flag is not taken as another flag's value.
 
 ```ts
 const config = readJson("./config.json");

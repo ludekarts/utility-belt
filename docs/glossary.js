@@ -144,6 +144,21 @@ export default [
     ],
   },
   {
+    file: "cli.ts",
+    environment: "Node",
+    utilities: [
+      {
+        name: "parseCliParams",
+        description: "Extract values and booleans for CLI flags.",
+        signature: "parseCliParams(params, ...flags)",
+        example:
+          'const [port, debug] = parseCliParams(process.argv.slice(2), "--port", "--debug");',
+        options:
+          "params is usually process.argv.slice(2); flags are returned in supplied order.",
+      },
+    ],
+  },
+  {
     file: "clipboard.ts",
     environment: "Browser",
     utilities: [
@@ -515,15 +530,6 @@ const { results } = crawler("./src", (fullPath, entry) =>
         example: 'updateQueryParams(url, { page: "2", tag: ["js", "ts"] });',
         options:
           "name can be a string or a record. Array values replace existing values.",
-      },
-      {
-        name: "parseCliParams",
-        description: "Extract values and booleans for CLI flags.",
-        signature: "parseCliParams(params, ...flags)",
-        example:
-          'const [port, debug] = parseCliParams(process.argv.slice(2), "--port", "--debug");',
-        options:
-          "params is usually process.argv.slice(2); flags are returned in supplied order.",
       },
     ],
   },
