@@ -121,9 +121,14 @@ describe("Array tests", () => {
     const array1 = [1, 2, 3];
     const array2 = [4, 5, 6];
     const zipped = UtilityBelt.zipArray(array1, array2);
-    expect(zipped).eql([1, 4, 2, 5, 3, 6]);
-    // Only one level is flattened.
-    expect(UtilityBelt.zipArray([[1]], [[2]])).eql([[1], [2]]);
+    expect(zipped).eql([
+      [1, 4],
+      [2, 5],
+      [3, 6],
+    ]);
+    // The shorter array decides the length.
+    expect(UtilityBelt.zipArray([1, 2, 3], ["a"])).eql([[1, "a"]]);
+    expect(UtilityBelt.zipArray([1], ["a", "b"])).eql([[1, "a"]]);
   });
 
   it("Should get unique array", () => {

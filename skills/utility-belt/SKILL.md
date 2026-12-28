@@ -113,15 +113,15 @@ const next = updateQueryParams(url, { page: "2", tag: ["a", "b"], old: undefined
 ### Forms
 
 - `getFormFields(formOrSelector, options?)` → `{ [name]: value }`. One value is a string, several an array, nothing to report means no key. Disabled controls are skipped, named buttons included.
-  - **Unchecked checkboxes are included by default.** `onlySelectedCheckboxes` keeps the checked ones.
-  - `includeCheckboxState` gives `{ value, checked }`, `onlyCheckboxState` booleans, `onlyRecentValues` the last value per name.
+  - **Only checked checkboxes and radios are included**, like in a native submit. `includeCheckboxState` lists every checkbox as `{ value, checked }`, `onlyCheckboxState` as booleans, `onlyRecentValues` keeps the last value per name.
+  - A field with no value gets no key.
 - `updateForm(formOrSelector, values)`: names missing from `values` are left unchanged.
   - Radios and checkboxes are **checked by value**: `{ mood: "good" }`, `{ tags: ["a", "b"] }` (`[]` clears). Their `value` is not changed.
   - `true` / `false` ticks a checkbox. `{ value: "a", checked: false }` changes one box of a group (on a single checkbox it also sets `value`).
-  - To write `getFormFields` output back, read it with `includeCheckboxState: true`.
+  - To write `getFormFields` output back, read it with `includeCheckboxState: true`, otherwise unchecked boxes are missing and stay as they are.
 
 ```ts
-const data = getFormFields("#form", { onlySelectedCheckboxes: true });
+const data = getFormFields("#form"); // Only checked checkboxes.
 updateForm("#form", { name: "Rex", agree: true });
 ```
 
@@ -175,7 +175,7 @@ Inputs are not modified; results are new arrays unless noted.
 - `sortOutArray(array, predicate)` → `[matching, rest]`.
 - `uniqueArray(...arrays)` → merged, without duplicates.
 - `compareArrays(before, after)` → `{ added, removed }` (by reference).
-- `zipArray(a, b)` → flat interleaved `[a0, b0, a1, b1, …]`, one pair per item of `a`.
+- `zipArray(a, b)` → array of `[a, b]` pairs, as long as the shorter array (`.flat()` interleaves).
 - `arrayToObject(array, key)` → `{ [item[key]]: item }`.
 - `insertAtIndex(array, index, item)`, `replaceOnIndex(array, index, item)`, `removeByIndex(array, index)`.
 - `removeByInstance(array, item)` → without the first occurrence (the same array when not found).
@@ -191,13 +191,13 @@ Inputs are not modified; results are new arrays unless noted.
 - `isObject(value)` is true also for `Date`, `Map` and class instances, false for arrays. `isPromise(value)` needs `then` and `catch`.
 - `inPolygon([x, y], [[x, y], …])` → boolean.
 - `getRandomNumber(min, max)` → integer, both ends included.
-- `uid()` → UUID v4 (secure context). `uid("--short")` is shorter, with no fixed length or uniqueness guarantee.
+- `uid()` → UUID v4 (secure context). `uid("--short")` → 8 random characters, works without `crypto` but uniqueness is not guaranteed (UI keys only).
 - `transformObject(input, (key, value) => newValue)` → deep copy of plain objects and arrays. Called for every value, children first, including containers; `key` is `null` for the root and array items. `undefined` keeps the value (`null` too for primitives). `undefined` properties are dropped.
 
 ### Compression and clipboard
 
 - `compressJson(value)` → promise of a Base64 gzip string; `decompressJson(string)` → promise of the value.
-- `copyToClipboard(text, rootElement?)` → returns `text` even if the browser refused to copy. Use `navigator.clipboard` when success matters.
+- `copyToClipboard(text, rootElement?)` → returns `text`, or `undefined` when the browser refused to copy.
 
 ### Node (`/node`, synchronous)
 
@@ -205,7 +205,7 @@ Relative paths start at the working directory.
 
 - `readFile(path, { encoding? })` → string. `readJson(path)` → parsed value.
 - `saveFile(path, string, { override? })` creates directories and **trims** the content. `override: false` **appends**.
-- `saveJson(path, value, { prettyprint? })`. Do not pass `override: false`.
+- `saveJson(path, value, { prettyprint? })` always overwrites; `override: false` throws.
 - `crawler(dir, processing?, verbose?)` → `{ results, stopped }`, files only. `processing(fullPath, dirent)` returns a path string to include or descend, anything else to skip, `crawler.break` to stop.
 - `message.info | success | warning | error(text)` colored output; `await message.input(question, default?)` → string.
 - `parseCliParams(process.argv.slice(2), "-a", "-b")` → per flag: the next item (string), `true` without a value, `undefined` when missing. A flag is not taken as another flag's value.

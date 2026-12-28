@@ -54,8 +54,8 @@ export function saveFile(
 }
 
 /**
- * Save a value as a JSON file (see `saveFile`). Do not use `override: false`,
- * appending produces invalid JSON.
+ * Save a value as a JSON file (see `saveFile`). The file is always overwritten:
+ * `override: false` throws, because appending would produce invalid JSON.
  *
  * @example
  *
@@ -64,13 +64,18 @@ export function saveFile(
 export function saveJson(
   filePath: string,
   content: unknown,
-  options: { prettyprint?: boolean; override?: boolean } = {},
+  options: { prettyprint?: boolean } = {},
 ) {
-  const { prettyprint = false, ...rest } = options;
+  if ((options as { override?: boolean }).override === false) {
+    throw new Error(
+      "saveJson error: override: false is not supported, appending would produce invalid JSON",
+    );
+  }
+
+  const { prettyprint = false } = options;
   saveFile(
     filePath,
     JSON.stringify(content, null, prettyprint ? 2 : undefined),
-    rest,
   );
 }
 

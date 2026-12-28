@@ -155,9 +155,10 @@ export function getRandomNumber(min: number, max: number) {
 }
 
 /**
- * Generates unique IDs
+ * Generates random IDs
  * -> UUID-4 (xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx), requires `crypto.randomUUID` (secure context),
- * -> or short random string (variable length, not guaranteed to be unique).
+ * -> or with "--short" a random string of 8 characters (0-9, a-z). It works without `crypto`,
+ *    but uniqueness is NOT guaranteed: use it for UI keys, not for persistent identifiers.
  *
  * @example
  *
@@ -167,7 +168,7 @@ export function getRandomNumber(min: number, max: number) {
  */
 export function uid(config = "") {
   if (config.includes("--short")) {
-    return Math.floor(Math.random() * Date.now()).toString(36);
+    return Math.random().toString(36).slice(2, 10).padEnd(8, "0");
   }
 
   const randomUUID = globalThis.crypto?.randomUUID;

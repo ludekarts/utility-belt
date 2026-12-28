@@ -1,8 +1,7 @@
 /**
  * Legacy helper copying text to clipboard with `document.execCommand`.
- * It returns `value` even when the browser refuses to copy (`undefined` only when
- * an exception is thrown), so the result does not confirm success.
- * When you need that, use `navigator.clipboard.writeText`.
+ * It returns `value` when the copy succeeded and `undefined` when the browser refused
+ * to copy or threw an exception.
  * `rootElement` is where the hidden textarea is added on first use (default `body`).
  *
  * @example
@@ -24,8 +23,7 @@ export function copyToClipboard(value: string, rootElement?: HTMLElement) {
   try {
     container.value = value;
     container.select();
-    document.execCommand("copy");
-    return value;
+    return document.execCommand("copy") ? value : undefined;
   } catch (error) {
     console.error(error);
     return;

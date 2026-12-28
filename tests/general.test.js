@@ -97,6 +97,6 @@ describe("Generla helpers tests", () => {
     expect(uid2).to.have.length(36);
 
     const uid3 = uid("--short");
-    expect(uid3).to.have.length(8);
+    expect(uid3).to.match(/^[0-9a-z]{8}$/);
   });
 });

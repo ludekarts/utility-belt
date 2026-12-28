@@ -11,11 +11,26 @@ describe("Forms helpers", () => {
     expect(email).to.be.equal("john@example.com");
     expect(age).to.be.equal("30");
     expect(gender).to.be.equal("male");
-    expect(subscribe).to.be.eql(["subscribe", "updates"]);
+    expect(subscribe).to.be.equal("subscribe");
     expect(country).to.be.equal("ca");
     expect(comments).to.be.equal("Hello test");
 
     form.remove();
+  });
+
+  it("Should include only checked checkboxes by default", () => {
+    const form = makeForm(`
+      <input type="checkbox" name="agree" value="on">
+      <input type="checkbox" name="tag" value="a">
+      <input type="checkbox" name="tag" value="b" checked>
+      <input type="checkbox" name="tag" value="c" checked>`);
+
+    expect(getFormFields(form)).to.eql({ tag: ["b", "c"] });
+    expect(getFormFields(form, { onlyRecentValues: true })).to.eql({ tag: "c" });
+    expect(getFormFields(form, { onlyCheckboxState: true })).to.eql({
+      agree: false,
+      tag: [false, true, true],
+    });
   });
 
   it("Should exclude disabled controls", () => {
@@ -133,7 +148,7 @@ describe("Forms helpers", () => {
     [
       { includeCheckboxState: true },
       { onlyCheckboxState: true },
-      { onlySelectedCheckboxes: true },
+      {},
     ].forEach((options) => {
       const target = makeForm(html);
       updateForm(target, getFormFields(source, options));

@@ -3,7 +3,6 @@ export type FormValue = string | boolean | CheckboxValue;
 export type FormFields = Record<string, FormValue | FormValue[]>;
 export type FormUpdateValue = FormValue | number | null;
 export type FormFieldsOptions = {
-  onlySelectedCheckboxes?: boolean;
   includeCheckboxState?: boolean;
   onlyCheckboxState?: boolean;
   onlyRecentValues?: boolean;
@@ -13,6 +12,9 @@ export type FormFieldsOptions = {
  *
  * Get an object with all form fields and their values.
  * A field with one value is returned as is, with several values as an array.
+ * Like a native form submit, only checked checkboxes and radios are included, and a field
+ * with no value is left out. `<select multiple>` gives its selected options.
+ * Disabled form controls are excluded.
  *
  * @example
  *
@@ -23,36 +25,28 @@ export type FormFieldsOptions = {
  *   <input type="radio" name="mood" value="good" checked>
  *   <input type="checkbox" name="element" value="🔥" checked>
  *   <input type="checkbox" name="element" value="💧">
+ *   <input type="checkbox" name="element" value="🌱" checked>
  * </form>
  *
  * const { name, age, mood, element } = getFormFields("#myForm");
- * // element => ["🔥", "💧"]
- *
- * Checkbox values are included whether checked or not. Radio groups include
- * only their checked value, `<select multiple>` its selected options.
- * Disabled form controls are excluded.
+ * // element => ["🔥", "🌱"]
  *
  * OR w/ options:
  *
- * -> includeCheckboxState: true - include the checkbox state in the result (checked/unchecked)
+ * -> includeCheckboxState: true - include every checkbox, also unchecked ones, with its state
  *
- * const { name, age, mood, element } = getFormFields("#myForm",  { includeCheckboxState: true });
- * // element => [{ value: "🔥", checked: true }, { value: "💧", checked: false }]
+ * const { element } = getFormFields("#myForm",  { includeCheckboxState: true });
+ * // element => [{ value: "🔥", checked: true }, { value: "💧", checked: false }, { value: "🌱", checked: true }]
  *
- * -> onlyCheckboxState: true - only include the checkbox state in the result (true/false)
+ * -> onlyCheckboxState: true - include every checkbox as true/false only
  *
- * const { name, age, mood, element } = getFormFields("#myForm",  { onlyCheckboxState: true });
- * // element => [true, false]
+ * const { element } = getFormFields("#myForm",  { onlyCheckboxState: true });
+ * // element => [true, false, true]
  *
  * -> onlyRecentValues: true - include only the most recent (last in the DOM tree) value for each "name" field
  *
- * const { name, age, mood, element } = getFormFields("#myForm",  { onlyRecentValues: true });
- * // element => "💧"
- *
- * -> onlySelectedCheckboxes: true - include in the result only value of selected checkboxes
- *
- * const { name, age, mood, element } = getFormFields("#myForm",  { onlySelectedCheckboxes: true });
- * // element => "🔥"
+ * const { element } = getFormFields("#myForm",  { onlyRecentValues: true });
+ * // element => "🌱"
  *
  */
 export function getFormFields<R extends FormFields = FormFields>(
@@ -67,11 +61,11 @@ export function getFormFields<R extends FormFields = FormFields>(
   }
 
   const {
-    onlySelectedCheckboxes = false,
     includeCheckboxState = false,
     onlyCheckboxState = false,
     onlyRecentValues = false,
   } = options;
+  const withState = includeCheckboxState || onlyCheckboxState;
   const fields = new Map<string, FormValue[]>();
 
   for (const element of (form as HTMLFormElement).elements) {
@@ -93,7 +87,7 @@ export function getFormFields<R extends FormFields = FormFields>(
 
     // Handle checkboxes.
     if (element instanceof HTMLInputElement && element.type === "checkbox") {
-      if (onlySelectedCheckboxes && !element.checked) {
+      if (!withState && !element.checked) {
         continue;
       }
 
@@ -160,7 +154,7 @@ export function getFormFields<R extends FormFields = FormFields>(
  * - file inputs can only be cleared.
  *
  * To write the output of getFormFields back, read it with `includeCheckboxState: true`
- * (by default it lists unchecked checkboxes too, which would check them).
+ * (by default unchecked checkboxes are left out, so they would not be unchecked).
  *
  * @example
  *

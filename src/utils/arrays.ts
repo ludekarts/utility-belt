@@ -266,20 +266,23 @@ export function insertAtIndex<T>(array: T[], index: number, item: T) {
 }
 
 /**
- * Interleaves two arrays into one flat array: [a0, b0, a1, b1, ...]. Returns new array.
- * The length of the first array decides how many pairs are taken: extra items of the
- * second one are ignored, missing ones are `undefined`.
+ * Pairs the items of two arrays: [[a0, b0], [a1, b1], ...]. Returns new array.
+ * The result is as long as the shorter array. Use `.flat()` for a flat interleaved array.
  *
  * @example
  *
  * const arrayA = [1, 2, 3];
  * const arrayB = ['a', 'b', 'c'];
- * zipArray(arrayA, arrayB); // [1, 'a', 2, 'b', 3, 'c']
+ * zipArray(arrayA, arrayB); // [[1, 'a'], [2, 'b'], [3, 'c']]
  *
  */
 
-export function zipArray<A, B>(arrayA: A[], arrayB: B[]): Array<A | B> {
-  return arrayA.flatMap((element, index) => [element, arrayB[index]]);
+export function zipArray<A, B>(arrayA: A[], arrayB: B[]): Array<[A, B]> {
+  const length = Math.min(arrayA.length, arrayB.length);
+  return Array.from({ length }, (_, index): [A, B] => [
+    arrayA[index],
+    arrayB[index],
+  ]);
 }
 
 /**
