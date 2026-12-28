@@ -204,6 +204,22 @@ footer {
 
       margin-bottom: 0.2em;
     }
+
+    & .utility-options-list {
+      margin: 0;
+      padding-left: 1.2em;
+
+      & li + li {
+        margin-top: 0.3em;
+      }
+
+      & code {
+        padding: 2px 4px;
+        font-size: inherit;
+        border-radius: 4px;
+        background-color: #ccc;
+      }
+    }
   }
 }
 

@@ -4,11 +4,20 @@ const main = document.querySelector("#main");
 const nav = document.querySelector("#module-nav");
 const search = document.querySelector("#utility-search");
 
-function escapeHtml(value) {
-  return value.replace(
-    /[&<>"]/g,
-    (character) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character],
+function processMarkup(value) {
+  return (
+    value
+      // Escape HTML
+      .replace(
+        /[&<>"]/g,
+        (character) =>
+          ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[
+            character
+          ],
+      ) // backticki to <code>
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      // * to bold
+      .replace(/\*([^*]+)\*/g, "<b>$1</b>")
   );
 }
 
@@ -63,13 +72,15 @@ function render(query = "") {
 				<article class="utility" id="${name}">
 					<div class="utility-copy"><h3>${name}</h3><p>${description}</p></div>
 					<div class="api-detail">
-            <p class="utility-signature">${escapeHtml(signature)}</p>
-            <pre class="utility-example"><code>${escapeHtml(example)}</code></pre>
+            <p class="utility-signature">${processMarkup(signature)}</p>
+            <pre class="utility-example"><code>${processMarkup(example)}</code></pre>
             <div>
               <p class="utility-options">
                 <strong>Configuration</strong>
               </p>
-              <p>${options}</p>
+              <ul class="utility-options-list">
+                ${options.map((option) => `<li>${processMarkup(option)}</li>`).join("")}
+              </ul>
             </div>
           </div>
 				</article>`,
